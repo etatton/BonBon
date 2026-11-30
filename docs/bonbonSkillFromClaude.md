@@ -93,7 +93,7 @@ Front matter is optional. It goes at the top between two lines of three dashes. 
 5. `link` makes the title a link to this address, where the title is shown.
 6. `urlPrev` gives the page a left arrow that goes to this address.
 7. `urlNext` gives the page a right arrow that goes to this address.
-8. `rightMarginImage` is the address of a picture, shown floating at the top right of the text.
+8. `image` is the address of a picture that stands for the whole page. BonBon doesn't draw it in the page; the demo uses it for the card shown when a link to the page is shared.
 
 BonBon does not draw the title, author or date by itself. The page puts them where it wants them with macros, in Jekyll's form: `{{page.title}}` is replaced by the title, `{{page.author}}` by the author, and so on for any field. A typical page starts like this:
 
