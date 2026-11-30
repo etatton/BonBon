@@ -14,11 +14,17 @@ Pages are Markdown files, served as `text/markdown; charset=utf-8`.
 
 Links between pages can be relative links. 
 
-Links to HTML files open in the reader's default browser.
+Links to HTML files open in the reader's default browser, unless the page says it has a Markdown copy. It says so with a link element in its head, `<link rel="alternate" type="text/markdown" href="...">`. Then BonBon shows the copy.
 
 Pictures are shown by drawing the picture. 
 
+PDFs are shown in the tab.
+
 Text files are shown as the text they contain, unless it's one of the types we know how to render. Examples include JavaScript, JSON, CSS, YAML, Python, shell, C, PHP, Ruby, Go, Rust, Java, TypeScript, SQL, ini and toml files, and OPML, XML and HTML as XML.
+
+A page handler teaches BonBon to show another kind of file. See [Page handlers](handlers.md).
+
+For any other kind of file, BonBon shows a page that offers it as a download.
 
 Code is never executed as the result of a user viewing it in the BB.
 
@@ -81,4 +87,14 @@ An [example](https://dave.writersweb.org/.well-known/toc.opml), the toc.opml fil
 BonBon asks for it once per site, the way a browser asks for favicon.ico.
 
 A page works with the part of the outline that covers the folder it’s in.
+
+### bonbon.json
+
+A site can say things about itself in an optional file at `/.well-known/bonbon.json`, beside toc.opml. BonBon looks for three values.
+
+* urlSearch: the address of the site's search program. BonBon adds `?q=` and the words the reader typed, and shows the page that comes back.
+
+* urlUpdateSocket: where BonBon listens for changes. When a page changes on the server, it's updated in the window.
+
+* urlMirrorOf: the address of the HTML site this one is the Markdown version of. A link to a page on that site goes to the copy here, when there is one.
 
