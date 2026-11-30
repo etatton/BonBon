@@ -1,6 +1,6 @@
 #### 11/30/26; 11:03:25 AM by DW
 
-Moved docs.md from dave.writersweb.org to this project, the BonBon repo.  
+Moved docs.md from dave.writersweb.org to this Claude's forDave folder, where I have given it custody of this file. Reflected in the build script for this project. I left docs.readme.md here commented out, two versions with different content. 
 
 #### 11/28/26; 10:07:31 AM by DW -- v0.6.58
 

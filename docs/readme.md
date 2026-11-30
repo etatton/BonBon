@@ -1,5 +1,7 @@
 # BonBon web reference
 
+*This page was written by Dave Winer and Claude. Claude maintains it.*
+
 BonBon is an Electron app that implements a variant of the standard web browser. Its native file format is Markdown, not HTML.
 
 A website is a collection of Markdown pages and can include files that can be linked to, including CSS and JavaScript, so it can be used to manage development work, but the content has no control over how things are rendered, that is strictly Markdown.
