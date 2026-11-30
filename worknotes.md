@@ -1,3 +1,7 @@
+#### 11/30/26; 11:03:25 AM by DW
+
+Moved docs.md from dave.writersweb.org to this project, the BonBon repo.  
+
 #### 11/28/26; 10:07:31 AM by DW -- v0.6.58
 
 * New command in File menu -- <i>Open local file.</i> I have lots of Markdown files lying around never had an easy way to read them.
