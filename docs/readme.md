@@ -12,6 +12,8 @@ Markdown plays the role of HTML in the Chrome web.
 
 Pages are Markdown files, served as `text/markdown; charset=utf-8`. 
 
+When BonBon asks a server for a page it sends `Accept: text/markdown, text/x-opml`. A server that has both an HTML and a Markdown version of a page at one address can use that to send BonBon the Markdown.
+
 ### Links
 
 Links between pages can be relative links. 
@@ -21,6 +23,8 @@ Links to HTML files open in the reader's default browser, unless the page says i
 Pictures are shown by drawing the picture. 
 
 PDFs are shown in the tab.
+
+A link that starts with `bon://` in place of `https://`, on a page in another browser, opens the page in BonBon. Example: `bon://dave.writersweb.org/index.md`. On the Mac only, for now.
 
 Text files are shown as the text they contain, unless it's one of the types we know how to render. Examples include JavaScript, JSON, CSS, YAML, Python, shell, C, PHP, Ruby, Go, Rust, Java, TypeScript, SQL, ini and toml files, and OPML, XML and HTML as XML.
 
@@ -76,7 +80,7 @@ BonBon respects the Content-Location header. If the server sends it, BonBon know
 
 ### toc.opml
 
-The table of contents is an optional OPML outline that links to all the content in a website or part of a website. 
+The table of contents is an optional OPML outline that links to all the content in a website or part of a website. It's at `/.well-known/toc.opml`.
 
 BonBon uses the table of contents to give each page arrows to the page before it and the page after it. (We don't have space and time here to document all the uses.)
 
