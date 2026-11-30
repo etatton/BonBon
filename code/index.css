@@ -497,13 +497,6 @@ body.sourceShowing .divPageHeader, body.imageShowing .divPageHeader, body.pdfSho
 	margin-bottom: 10px;
 	}
 
-.divPage > .imgRightMargin { /* 10/12/26 by CC -- the image from the front matter's rightMarginImage, at the top right with the text wrapping around it. 10/27/26: only that one; an image at the head of a paragraph (floatLeadImages) is floated by the stylesheet's own rule for it */
-	float: right;
-	clear: right; /* 11/11/26: under the arrows, not beside them */
-	max-width: 40%;
-	margin: 0.25em 0 0.75em 1.25em;
-	}
-
 :where(.divPage) pre { /* bootstrap's pre wraps, has a border and a color of its own; the stylesheets set the rest */
 	margin: 0 0 1em 0;
 	border: 0;
