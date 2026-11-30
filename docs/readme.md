@@ -104,3 +104,8 @@ A site can say things about itself in an optional file at `/.well-known/bonbon.j
 
 * urlMirrorOf: the address of the HTML site this one is the Markdown version of. A link to a page on that site goes to the copy here, when there is one.
 
+
+
+### Basic AI skill doc
+
+This is the [handoff doc](bonbonSkillFromClaude.md) that Dave asked Claude to write for other AI apps, but it will also be useful to humans.
