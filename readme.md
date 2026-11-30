@@ -6,7 +6,7 @@
 
 BonBon is the first browser for the Markdown web.
 
-It's an app that runs on MacOs and Linux. 
+It's an app that runs on MacOs, Linux, Windows and Raspberry. 
 
 ### Who
 
