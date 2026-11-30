@@ -1390,10 +1390,7 @@ function balancePageArrows () { //11/12/26 by CC -- a centered first line, the p
 		spanBefore.remove ();
 		}
 	const divPageArrows = divPageHeader.querySelector (":scope > .divPageArrows");
-	var theFirst = divPage.firstElementChild;
-	if ((theFirst !== null) && theFirst.classList.contains ("imgRightMargin")) {
-		theFirst = theFirst.nextElementSibling;
-		}
+	const theFirst = divPage.firstElementChild;
 	const flListingOrPicture = document.body.classList.contains ("sourceShowing") || document.body.classList.contains ("imageShowing") || document.body.classList.contains ("pdfShowing");
 	if ((divPageArrows !== null) && (theFirst !== null) && !flListingOrPicture) {
 		if (window.getComputedStyle (theFirst).textAlign.indexOf ("center") !== -1) {
@@ -1604,13 +1601,6 @@ function addToHistory (theTab) { //10/12/26 by CC -- a page just loaded in the t
 	window.mdBrowser.saveHistory (recentPages);
 	}
 
-function getRightMarginImageHtml (theUrl) { //10/12/26 by CC
-	const img = document.createElement ("img");
-	img.className = "imgRightMargin";
-	img.src = theUrl;
-	return (img.outerHTML);
-	}
-
 function urlAsksForMarkdown (theUrl) { //11/7/26 by CC -- ?format=markdown on a link: the writer wants the reader to see the page's Markdown text, not the page, the Markdown button on from the start (Dave: "some syntax where i can say i want you to view-source this"). PagePark's ?format=opml is the prior art; a file server ignores the query on a .md file, and PagePark's Markdown branch never looks at it (checked, 0.8.31)
 	try {
 		const theFormat = new URL (theUrl).searchParams.get ("format");
@@ -1794,9 +1784,7 @@ function loadUrl (theTab, theUrl, flFromHistory, flKeepPlace, flFromLink) { //11
 			theTab.html = expandMacros (theResult.html, theResult.frontMatter, theResult.url); //11/11/26 by CC
 			theTab.source = theResult.source;
 			theTab.frontMatter = theResult.frontMatter;
-			if (theResult.frontMatter.rightMarginImage !== undefined) { //10/12/26 by CC -- the image goes at the top right with the text wrapping around it, the way scripting.com does it; it's in the front matter so other Markdown processors render clean text
-				theTab.html = getRightMarginImageHtml (theResult.frontMatter.rightMarginImage) + theTab.html;
-				}
+			//11/30/26 by CC -- the front matter's rightMarginImage was read here and its picture put at the top right of the page; taken out (Dave: "should we take it out?", "that's okay"). A picture at the head of a paragraph does the same job, and no page of ours used it
 			if (theResult.frontMatter.title !== undefined) { //10/12/26 by CC -- the YAML front matter's title names the tab; without one, the address does
 				theTab.title = theResult.frontMatter.title;
 				}

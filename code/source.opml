@@ -15,7 +15,7 @@
 	<head>
 		<title>BonBon</title>
 		<dateCreated>Mon, 12 Oct 2026 16:14:47 GMT</dateCreated>
-		<dateModified>Sat, 28 Nov 2026 15:29:12 GMT</dateModified>
+		<dateModified>Mon, 30 Nov 2026 18:45:07 GMT</dateModified>
 		<ownerId>http://davewiner.com/</ownerId>
 		</head>
 	<body>
@@ -23,7 +23,7 @@
 			<outline text="{">
 				<outline text="&quot;name&quot;: &quot;mdbrowser&quot;,"/>
 				<outline text="&quot;productName&quot;: &quot;BonBon&quot;,"/>
-				<outline text="&quot;version&quot;: &quot;0.6.58&quot;,"/>
+				<outline text="&quot;version&quot;: &quot;0.6.59&quot;,"/>
 				<outline text="&quot;description&quot;: &quot;A browser for a web made of Markdown files.&quot;,"/>
 				<outline text="&quot;main&quot;: &quot;main.js&quot;,"/>
 				<outline text="&quot;scripts&quot;: {">
@@ -3679,14 +3679,6 @@
 				<outline text="}"/>
 				</outline>
 			<outline text=""/>
-			<outline text=".divPage &gt; .imgRightMargin { /* 10/12/26 by CC -- the image from the front matter&apos;s rightMarginImage, at the top right with the text wrapping around it. 10/27/26: only that one; an image at the head of a paragraph (floatLeadImages) is floated by the stylesheet&apos;s own rule for it */">
-				<outline text="float: right;"/>
-				<outline text="clear: right; /* 11/11/26: under the arrows, not beside them */"/>
-				<outline text="max-width: 40%;"/>
-				<outline text="margin: 0.25em 0 0.75em 1.25em;"/>
-				<outline text="}"/>
-				</outline>
-			<outline text=""/>
 			<outline text=":where(.divPage) pre { /* bootstrap&apos;s pre wraps, has a border and a color of its own; the stylesheets set the rest */">
 				<outline text="margin: 0 0 1em 0;"/>
 				<outline text="border: 0;"/>
@@ -5903,11 +5895,7 @@
 					<outline text="}"/>
 					</outline>
 				<outline text="const divPageArrows = divPageHeader.querySelector (&quot;:scope &gt; .divPageArrows&quot;);"/>
-				<outline text="var theFirst = divPage.firstElementChild;"/>
-				<outline text="if ((theFirst !== null) &amp;&amp; theFirst.classList.contains (&quot;imgRightMargin&quot;)) {">
-					<outline text="theFirst = theFirst.nextElementSibling;"/>
-					<outline text="}"/>
-					</outline>
+				<outline text="const theFirst = divPage.firstElementChild;"/>
 				<outline text="const flListingOrPicture = document.body.classList.contains (&quot;sourceShowing&quot;) || document.body.classList.contains (&quot;imageShowing&quot;) || document.body.classList.contains (&quot;pdfShowing&quot;);"/>
 				<outline text="if ((divPageArrows !== null) &amp;&amp; (theFirst !== null) &amp;&amp; !flListingOrPicture) {">
 					<outline text="if (window.getComputedStyle (theFirst).textAlign.indexOf (&quot;center&quot;) !== -1) {">
@@ -6164,14 +6152,6 @@
 				<outline text="}"/>
 				</outline>
 			<outline text=""/>
-			<outline text="function getRightMarginImageHtml (theUrl) { //10/12/26 by CC">
-				<outline text="const img = document.createElement (&quot;img&quot;);"/>
-				<outline text="img.className = &quot;imgRightMargin&quot;;"/>
-				<outline text="img.src = theUrl;"/>
-				<outline text="return (img.outerHTML);"/>
-				<outline text="}"/>
-				</outline>
-			<outline text=""/>
 			<outline text="function urlAsksForMarkdown (theUrl) { //11/7/26 by CC -- ?format=markdown on a link: the writer wants the reader to see the page&apos;s Markdown text, not the page, the Markdown button on from the start (Dave: &quot;some syntax where i can say i want you to view-source this&quot;). PagePark&apos;s ?format=opml is the prior art; a file server ignores the query on a .md file, and PagePark&apos;s Markdown branch never looks at it (checked, 0.8.31)">
 				<outline text="try {">
 					<outline text="const theFormat = new URL (theUrl).searchParams.get (&quot;format&quot;);"/>
@@ -6387,10 +6367,7 @@
 						<outline text="theTab.html = expandMacros (theResult.html, theResult.frontMatter, theResult.url); //11/11/26 by CC"/>
 						<outline text="theTab.source = theResult.source;"/>
 						<outline text="theTab.frontMatter = theResult.frontMatter;"/>
-						<outline text="if (theResult.frontMatter.rightMarginImage !== undefined) { //10/12/26 by CC -- the image goes at the top right with the text wrapping around it, the way scripting.com does it; it&apos;s in the front matter so other Markdown processors render clean text">
-							<outline text="theTab.html = getRightMarginImageHtml (theResult.frontMatter.rightMarginImage) + theTab.html;"/>
-							<outline text="}"/>
-							</outline>
+						<outline text="//11/30/26 by CC -- the front matter&apos;s rightMarginImage was read here and its picture put at the top right of the page; taken out (Dave: &quot;should we take it out?&quot;, &quot;that&apos;s okay&quot;). A picture at the head of a paragraph does the same job, and no page of ours used it"/>
 						<outline text="if (theResult.frontMatter.title !== undefined) { //10/12/26 by CC -- the YAML front matter&apos;s title names the tab; without one, the address does">
 							<outline text="theTab.title = theResult.frontMatter.title;"/>
 							<outline text="}"/>
