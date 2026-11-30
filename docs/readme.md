@@ -52,7 +52,7 @@ BonBon looks for eight fields.
 
 * urlNext: if present the page has a rightarrow that takes you to this place.
 
-* rightMarginImage: if present, points to a picture which is displayed floating in the top right corner of the text. 
+* image: a picture that stands for the whole page. It isn't drawn in the page; it's up to the renderer what to do with it. The demo uses it for the card that's shown when a link to the page is shared. Obsidian and others use the same name for it.
 
 Macros: All front matter values can be used in macros, to place the value in a page where you want it. We use the syntax of Jekyll, so {{page.title}} will insert the title text at the location where the macro appears. 
 
