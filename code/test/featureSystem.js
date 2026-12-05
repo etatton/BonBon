@@ -265,7 +265,7 @@ harness.runTest ("feature system", async function () {
 		harness.assert (await theButton.isVisible (), "the feature's button should be in the address bar.");
 		harness.assert ((await theButton.getAttribute ("title")) === "Test feature", "the button should have its title.");
 		harness.assert (await harness.evaluate (theApp, function () {
-			const theButton = document.querySelector (".buttonFeature"), theSource = document.querySelector (".buttonSource");
+			const theButton = document.querySelector (".buttonFeature[data-name='testfeature']"), theSource = document.querySelector (".buttonSource");
 			return ((theButton.nextElementSibling === theSource) && (window.getComputedStyle (theButton).fontSize === window.getComputedStyle (theSource).fontSize) && (window.getComputedStyle (theButton, "::before").content !== "none"));
 			}), "the button should sit beside the Markdown button, the same size, with its icon drawn.");
 		await theButton.click ();
