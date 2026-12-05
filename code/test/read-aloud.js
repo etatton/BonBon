@@ -197,21 +197,36 @@ harness.runTest ("read-aloud", async function () {
 		//a synthesizer with no voices, whatever the machine has: the same message
 		await installFake (theApp, []);
 		await harness.pressAccelerator (theApp, "CmdOrCtrl+Shift+A");
-		harness.assert (await theApp.page.isVisible (".divReadAloudBar") && ((await theApp.page.innerText (".divReadAloudMessage")).indexOf ("Looking for voices") === 0), "while it waits for the voices the bar should say it's looking for them.");
+		harness.assert (await theApp.page.waitForFunction (function () { //12/5/26 by CC -- waited for, not looked at once: the command comes from the menu by way of the main process, and with more features in the window it can arrive a moment after pressAccelerator returns
+			const theBar = document.querySelector (".divReadAloudBar"), theMessage = document.querySelector (".divReadAloudMessage");
+			return ((theBar !== null) && (getComputedStyle (theBar).display !== "none") && (theMessage !== null) && (theMessage.textContent.indexOf ("Looking for voices") === 0));
+			}, undefined, {timeout: 1200}).then (function () {
+				return (true);
+				}, function () {
+				return (false);
+				}), "while it waits for the voices the bar should say it's looking for them.");
 		await theApp.page.waitForFunction (function () {
 			return (document.querySelector (".divReadAloudMessage").textContent.indexOf ("no voices") !== -1);
 			}, undefined, {timeout: 5000});
 		harness.assert ((await theApp.page.innerText (".divReadAloudMessage")).indexOf ("no voices") !== -1, "a synthesizer with no voices should get the message.");
 		harness.assert ((await getReading (theApp)).ctSpeaks === 0, "nothing should be said when there are no voices.");
 		await harness.pressAccelerator (theApp, "CmdOrCtrl+Shift+A"); //the command again closes it
-		harness.assert (await theApp.page.isHidden (".divReadAloudBar"), "the command again should close the message.");
+		harness.assert (await theApp.page.waitForSelector (".divReadAloudBar", {state: "hidden", timeout: 2000}).then (function () { //12/5/26 by CC -- waited for, as above
+			return (true);
+			}, function () {
+			return (false);
+			}), "the command again should close the message.");
 
 		//the command again while it's still looking for voices calls the start off: no message a second later
 		await harness.pressAccelerator (theApp, "CmdOrCtrl+Shift+A");
 		await theApp.page.waitForTimeout (300);
 		harness.assert (await theApp.page.isVisible (".divReadAloudBar") && ((await theApp.page.innerText (".divReadAloudMessage")).indexOf ("Looking for voices") === 0), "300 ms in it should still be looking for voices.");
 		await harness.pressAccelerator (theApp, "CmdOrCtrl+Shift+A");
-		harness.assert (await theApp.page.isHidden (".divReadAloudBar"), "the command again during the wait should take the bar away.");
+		harness.assert (await theApp.page.waitForSelector (".divReadAloudBar", {state: "hidden", timeout: 2000}).then (function () { //12/5/26 by CC -- waited for, as above
+			return (true);
+			}, function () {
+			return (false);
+			}), "the command again during the wait should take the bar away.");
 		await theApp.page.waitForTimeout (1800); //past the end of the wait
 		harness.assert (await theApp.page.isHidden (".divReadAloudBar") && !(await harness.evaluate (theApp, function () {
 			return (readAloudFlStarting || readAloudFlReading);
