@@ -1,0 +1,52 @@
+/* paging -- 12/5/26 by CC -- the chevron that slides in from the edge when the page turns. Fixed, and out of the way of clicks, so nothing in the layout moves */
+.pagingEdge {
+	position: fixed;
+	top: calc(var(--chromeHeight, 115px) + (100vh - var(--chromeHeight, 115px)) / 2 - 28px);
+	width: 34px;
+	height: 56px;
+	line-height: 56px;
+	text-align: center;
+	font-size: 17px;
+	color: #fff;
+	background: rgba(50, 50, 50, 0.62);
+	border: 1px solid rgba(255, 255, 255, 0.25); /* a hairline, so the pill reads on a dark sheet */
+	box-sizing: border-box;
+	opacity: 0;
+	visibility: hidden;
+	pointer-events: none;
+	z-index: 900;
+	float: none;
+	margin: 0;
+	}
+.pagingEdgePrev {
+	left: 0;
+	border-radius: 0 28px 28px 0;
+	}
+.pagingEdgeNext {
+	right: 0;
+	border-radius: 28px 0 0 28px;
+	}
+.pagingEdgeGo {
+	visibility: visible;
+	animation: pagingSlide 0.7s ease-out;
+	}
+.pagingEdgeBump {
+	visibility: visible;
+	background: rgba(50, 50, 50, 0.4);
+	animation: pagingBump 0.45s ease-out;
+	}
+.pagingEdgePrev.pagingEdgeGo { --pagingFrom: -100%; }
+.pagingEdgeNext.pagingEdgeGo { --pagingFrom: 100%; }
+.pagingEdgePrev.pagingEdgeBump { --pagingFrom: -100%; --pagingTo: -40%; }
+.pagingEdgeNext.pagingEdgeBump { --pagingFrom: 100%; --pagingTo: 40%; }
+@keyframes pagingSlide {
+	0% { opacity: 0; transform: translateX(var(--pagingFrom)); }
+	30% { opacity: 1; transform: translateX(0); }
+	70% { opacity: 1; transform: translateX(0); }
+	100% { opacity: 0; transform: translateX(var(--pagingFrom)); }
+	}
+@keyframes pagingBump {
+	0% { opacity: 0; transform: translateX(var(--pagingFrom)); }
+	40% { opacity: 1; transform: translateX(var(--pagingTo)); }
+	100% { opacity: 0; transform: translateX(var(--pagingFrom)); }
+	}
