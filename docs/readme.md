@@ -96,13 +96,15 @@ A page works with the part of the outline that covers the folder it’s in.
 
 ### bonbon.json
 
-A site can say things about itself in an optional file at `/.well-known/bonbon.json`, beside toc.opml. BonBon looks for three values.
+A site can say things about itself in an optional file at `/.well-known/bonbon.json`, beside toc.opml. BonBon looks for these values.
 
 * urlSearch: the address of the site's search program. BonBon adds `?q=` and the words the reader typed, and shows the page that comes back.
 
 * urlUpdateSocket: where BonBon listens for changes. When a page changes on the server, it's updated in the window.
 
 * urlMirrorOf: the address of the HTML site this one is the Markdown version of. A link to a page on that site goes to the copy here, when there is one.
+
+* urlFeed: the address of the site's RSS or Atom feed, optional. On a page of the site the feed button in the address bar lights up, and a click subscribes; the site's new posts then show in the reader's River of News. It can be relative to the site.
 
 
 

@@ -27,6 +27,7 @@ function startFeatureApi () {
 	var thePreferences = []; //what addPreference was given, in order
 	var divPrefsPanel, flSettingFromPanel = false;
 	var theLinkHovered = null;
+	var theInternalPages = []; //12/5/26 by CC -- the names given to addInternalPage: bonbon://name is a page a feature supplies
 
 	function reportError (theWhat, err) { //a feature that throws doesn't take the shell down with it; the console says which and why
 		console.log ("%c" + theWhat + ": " + err.message, "color: red");
@@ -779,6 +780,37 @@ function startFeatureApi () {
 			}));
 		}
 
+	function addInternalPage (theName) { //12/5/26 by CC -- bonbon://name becomes an address of the app's own, a page a feature supplies; answers the address
+
+		/*  A feature can't take the window to a page of its own (see The
+			window stays put in docs/features.md), and shouldn't want to:
+			a page of its own belongs in a tab, with the tab's history,
+			like any page. The address is all the shell has to know
+			about. Everything that loads a page goes through fixUrl in
+			index.js, which puts http:// before anything it doesn't know;
+			here it learns to leave a registered bonbon:// address alone.
+			The page itself comes from the feature's main.js, which
+			answers for the address in context.onPageFetched.  */
+
+		if ((typeof theName !== "string") || !/^[a-z][a-z0-9-]*$/.test (theName)) {
+			throw new Error ("addInternalPage needs a name of lower case letters, digits and dashes.");
+			}
+		if (theInternalPages.length === 0) {
+			const fixUrlBefore = window.fixUrl;
+			window.fixUrl = function (theUrl) {
+				const theMatch = /^bonbon:\/\/([a-z0-9-]+)/i.exec (String (theUrl).trim ());
+				if ((theMatch !== null) && (theInternalPages.indexOf (theMatch [1].toLowerCase ()) !== -1)) {
+					return (String (theUrl).trim ());
+					}
+				return (fixUrlBefore (theUrl));
+				};
+			}
+		if (theInternalPages.indexOf (theName) === -1) {
+			theInternalPages.push (theName);
+			}
+		return ("bonbon://" + theName);
+		}
+
 	function catchUnwiredLinks () {
 
 		/*  A link in the shell is supposed to be wired, wireLinks in
@@ -957,6 +989,7 @@ function startFeatureApi () {
 			return (currentTab ());
 			},
 		moveTab: apiMoveTab,
+		addInternalPage,
 		switchToTab: function (ix) {
 			switchToTab (ix);
 			},
