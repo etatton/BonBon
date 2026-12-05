@@ -1,0 +1,757 @@
+/*  featureApi.js -- 12/5/26 by CC
+
+	FEATURES, the shell's side: window.bonbon, the one global a feature's
+	renderer.js uses. It's loaded before index.js, and index.js calls it
+	at a handful of places (a page drawn, a tab closed, the stylesheet
+	changed), so a feature hears about what happens in the shell and
+	adds its commands, buttons, panels and preferences without editing
+	index.js, index.html or index.css. The app's side is
+	featureLoader.js; the contract a feature is written to, with a
+	worked example, is docs/features.md. When this file changes, that
+	one does too.
+
+	Everything is inside one function so its names don't run into
+	index.js's, whose functions and variables it calls by name: tabs,
+	currentTab, loadUrl and the rest are the shell's own.  */
+
+function startFeatureApi () {
+	const configKeysInPrefs = ["flBookmarksBar", "flCalendar", "flOpenPdfsInSystemViewer"]; //the values in config.json that are the reader's to set in the Preferences panel; the same list is in featureLoader.js
+	const keySidebarPanel = "sidebar.panel"; //the pref that remembers which panel of the sidebar the reader chose
+	var theListeners = {}; //event name -> [functions]
+	var theCommands = [], commandFunctions = {}; //what addCommand was given, in order; name -> fn
+	var timerSendCommands;
+	var theSidebarPanels = [];
+	var thePrefs = {prefs: {}, sites: {}}; //prefs.json, as the app has it; assigned by start
+	var prefListeners = [];
+	var thePreferences = []; //what addPreference was given, in order
+	var divPrefsPanel, flSettingFromPanel = false;
+	var theLinkHovered = null;
+
+	function reportError (theWhat, err) { //a feature that throws doesn't take the shell down with it; the console says which and why
+		console.log ("%c" + theWhat + ": " + err.message, "color: red");
+		}
+
+	//events
+
+	function on (theName, theFunction) {
+		if (theListeners [theName] === undefined) {
+			theListeners [theName] = [];
+			}
+		theListeners [theName].push (theFunction);
+		}
+	function off (theName, theFunction) {
+		if (theListeners [theName] !== undefined) {
+			theListeners [theName] = theListeners [theName].filter (function (item) {
+				return (item !== theFunction);
+				});
+			}
+		}
+	function fire (theName, theData) { //called by index.js, and by a feature that has events of its own
+		if (theListeners [theName] !== undefined) {
+			theListeners [theName].slice ().forEach (function (theFunction) {
+				try {
+					theFunction (theData);
+					}
+				catch (err) {
+					reportError ("A feature's " + theName + " function failed", err);
+					}
+				});
+			}
+		}
+
+	function getPageInfo (theTab) { //what pageShown and pageLoaded give: the tab and what's in it
+		if (theTab === undefined) {
+			theTab = currentTab ();
+			}
+		var theKind = theTab.kind; //"html", "xml", "text", "image", "pdf", "file" or "handler" when the tab holds something that isn't a Markdown page
+		if (theTab.url === undefined) {
+			theKind = "empty"; //a new tab
+			}
+		else if (theTab.url.indexOf (prefixViewSource) === 0) {
+			theKind = "viewSource";
+			}
+		else if (theTab.html.length === 0) {
+			theKind = "loading"; //the page hasn't arrived, or didn't come
+			}
+		else if (theKind === undefined) {
+			theKind = "markdown";
+			}
+		return ({
+			tab: theTab,
+			url: theTab.url,
+			title: theTab.title,
+			kind: theKind,
+			frontMatter: (theKind === "markdown") ? theTab.frontMatter : undefined,
+			markdown: (theKind === "markdown") ? theTab.source : undefined, //the page's text as the server sent it, front matter included
+			flShowSource: theTab.flShowSource && (theTab.source !== undefined), //the Markdown button is on: the element holds the text, not the page
+			flCurrent: theTab === currentTab (),
+			element: divPage
+			});
+		}
+	function pageShown (theTab) { //index.js, at the end of showCurrentTab
+		fire ("pageShown", getPageInfo (theTab));
+		}
+	function pageLoaded (theTab, flFromHistory, flKeepPlace) { //index.js, in loadUrl, when a page has arrived in a tab and is about to be drawn, if the tab is the one in front
+		const theInfo = getPageInfo (theTab);
+		theInfo.flFromHistory = flFromHistory === true; //back, forward, reload or a tab restored at startup
+		theInfo.flKeepPlace = flKeepPlace === true; //a reload the site's update socket asked for
+		fire ("pageLoaded", theInfo);
+		}
+	function pageWillUnload (theTab, urlNext) { //index.js: the tab is about to ask for another page, or close
+		if (theTab.url !== undefined) {
+			const theInfo = getPageInfo (theTab);
+			theInfo.urlNext = urlNext; //undefined when the tab is closing
+			theInfo.scrollY = (theInfo.flCurrent) ? window.scrollY : theTab.scrollY;
+			fire ("pageWillUnload", theInfo);
+			}
+		}
+	function linkHovered (theLink) { //index.js, as the mouse moves; features hear only the changes
+		if (theLink !== theLinkHovered) {
+			theLinkHovered = theLink;
+			fire ("linkHover", theLink);
+			}
+		}
+
+	//commands
+
+	function sendCommands () { //the app rebuilds the menu bar from the list; once for a burst of registrations
+		if (timerSendCommands === undefined) {
+			timerSendCommands = setTimeout (function () {
+				timerSendCommands = undefined;
+				if (window.mdBrowser.setFeatureCommands !== undefined) {
+					window.mdBrowser.setFeatureCommands (theCommands);
+					}
+				}, 0);
+			}
+		}
+	function getCommand (theName) {
+		return (theCommands.find (function (item) {
+			return (item.name === theName);
+			}));
+		}
+	function addMoreMenuItem (theClass, theLabel, theFunction, elementBefore) { //an item in the three-dots menu; before elementBefore, or at the end
+		const divMoreMenuItem = document.createElement ("div");
+		divMoreMenuItem.className = "divMoreMenuItem " + theClass;
+		divMoreMenuItem.textContent = theLabel;
+		divMoreMenuItem.addEventListener ("click", function () {
+			divMoreMenu.classList.remove ("showing");
+			theFunction ();
+			});
+		const theMenu = document.querySelector (".divMoreMenu");
+		theMenu.insertBefore (divMoreMenuItem, (elementBefore === undefined) ? null : elementBefore);
+		return (divMoreMenuItem);
+		}
+	function addCommand (theCommand) { //{name, label, accelerator, menu, flMoreMenu, type, checked, enabled, fn}
+		if ((typeof theCommand.name !== "string") || (typeof theCommand.fn !== "function")) {
+			throw new Error ("addCommand needs a name and a fn.");
+			}
+		if (commandFunctions [theCommand.name] !== undefined) {
+			throw new Error ("There's already a command named " + theCommand.name + ".");
+			}
+		commandFunctions [theCommand.name] = theCommand.fn;
+		const theRecord = {
+			name: theCommand.name,
+			label: (theCommand.label === undefined) ? theCommand.name : theCommand.label,
+			accelerator: theCommand.accelerator,
+			menu: theCommand.menu,
+			type: theCommand.type,
+			checked: theCommand.checked === true,
+			enabled: theCommand.enabled !== false
+			};
+		theCommands.push (theRecord);
+		if (theCommand.flMoreMenu === true) {
+			const theMenu = document.querySelector (".divMoreMenu");
+			if (theMenu.querySelector (".divMoreMenuFeatureItem") === null) { //the features' items are a group of their own at the bottom
+				const divMoreMenuSeparator = document.createElement ("div");
+				divMoreMenuSeparator.className = "divMoreMenuSeparator";
+				theMenu.appendChild (divMoreMenuSeparator);
+				}
+			addMoreMenuItem ("divMoreMenuFeatureItem", theRecord.label, function () {
+				runCommand (theCommand.name);
+				}).dataset.featureCommand = theCommand.name;
+			}
+		sendCommands ();
+		}
+	function setCommandState (theName, theState) { //{checked, enabled, label}: what the menu bar shows for the command, and the three-dots menu
+		const theRecord = getCommand (theName);
+		if (theRecord === undefined) {
+			throw new Error ("There's no command named " + theName + ".");
+			}
+		["checked", "enabled", "label"].forEach (function (x) {
+			if (theState [x] !== undefined) {
+				theRecord [x] = theState [x];
+				}
+			});
+		document.querySelectorAll (".divMoreMenuFeatureItem").forEach (function (divMoreMenuItem) {
+			if (divMoreMenuItem.dataset.featureCommand === theName) {
+				divMoreMenuItem.textContent = theRecord.label;
+				divMoreMenuItem.classList.toggle ("checked", theRecord.checked);
+				divMoreMenuItem.classList.toggle ("disabled", !theRecord.enabled);
+				}
+			});
+		sendCommands ();
+		}
+	function runCommand (theName, theParam) { //answers false when there's no such command, or it's disabled
+		const theRecord = getCommand (theName);
+		if ((theRecord === undefined) || !theRecord.enabled) {
+			return (false);
+			}
+		try {
+			commandFunctions [theName] (theParam);
+			}
+		catch (err) {
+			reportError ("The " + theName + " command failed", err);
+			}
+		return (true);
+		}
+	function handleAppCommand (theCommand, theParam) { //index.js, for a command from the app that isn't one of its own
+		switch (theCommand) {
+			case "featureCommand": //chosen in the menu bar, or its key pressed
+				runCommand (theParam);
+				break;
+			case "featureMessage": //a feature's main.js, context.send
+				fire (theParam.name, theParam.data);
+				break;
+			case "prefChanged": //a feature's main.js, context.setPref
+				prefChanged (theParam.key, theParam.value, undefined);
+				break;
+			case "preferences":
+				showPreferences ();
+				break;
+			}
+		}
+
+	//the toolbar
+
+	function addToolbarButton (theButton) { //{name, icon, title, onClick}: an icon in the address bar, left of the Markdown button; answers the element, so the feature can give it the classes current and disabled
+		const iButton = document.createElement ("i");
+		iButton.className = theButton.icon + " buttonFeature";
+		iButton.dataset.name = theButton.name;
+		if (theButton.title !== undefined) {
+			iButton.title = theButton.title;
+			}
+		iButton.addEventListener ("click", function (event) {
+			if (!iButton.classList.contains ("disabled") && (theButton.onClick !== undefined)) {
+				try {
+					theButton.onClick (event, iButton);
+					}
+				catch (err) {
+					reportError ("The " + theButton.name + " button failed", err);
+					}
+				}
+			});
+		const theSourceButton = document.querySelector (".buttonSource");
+		theSourceButton.parentNode.insertBefore (iButton, theSourceButton);
+		return (iButton);
+		}
+
+	//the sidebar
+
+	function addSidebarPanel (thePanel) { //{name, title, icon, width, isAvailable (tab), render (container, tab)}
+		theSidebarPanels.push (thePanel);
+		}
+	function drawSidebar (theTab) { //index.js, when the current tab is drawn; a feature calls refreshSidebar
+
+		/*  The sidebar is the column at the right of the page. It used to
+			be the calendar; now the calendar is one panel, and a feature
+			can add another. One panel shows at a time: the one the reader
+			chose last, when it has something for this tab, otherwise the
+			first that does. A panel has something when its isAvailable
+			says so (or it has none) and its render doesn't answer false.
+			With no panel to show there's no sidebar, and the text is
+			centered as it always was; with two or more, a small row of
+			switches sits above the panel.  */
+
+		const theSidebar = document.querySelector (".divSidebar");
+		if (theTab === undefined) {
+			theTab = currentTab ();
+			}
+		var thePanels = theSidebarPanels.filter (function (thePanel) {
+			try {
+				return ((thePanel.isAvailable === undefined) || (thePanel.isAvailable (theTab) === true));
+				}
+			catch (err) {
+				reportError ("The " + thePanel.name + " panel's isAvailable failed", err);
+				return (false);
+				}
+			});
+		const nameChosen = getPref (keySidebarPanel);
+		var divSidebarPanel, thePanelShown;
+		theSidebar.innerHTML = "";
+		theSidebar.style.width = "";
+		document.body.classList.add ("sidebarShowing"); //so a panel is in the window, and can measure itself, while it draws
+		function tryPanel (thePanel) {
+			if ((thePanelShown === undefined) && (thePanel !== undefined)) {
+				divSidebarPanel = document.createElement ("div");
+				divSidebarPanel.className = "divSidebarPanel";
+				divSidebarPanel.dataset.name = thePanel.name;
+				theSidebar.style.width = (thePanel.width === undefined) ? "" : thePanel.width + "px";
+				theSidebar.appendChild (divSidebarPanel);
+				var flDrawn = false;
+				try {
+					flDrawn = thePanel.render (divSidebarPanel, theTab) !== false;
+					}
+				catch (err) {
+					reportError ("The " + thePanel.name + " panel's render failed", err);
+					}
+				if (flDrawn) {
+					thePanelShown = thePanel;
+					}
+				else { //nothing to show after all
+					divSidebarPanel.remove ();
+					thePanels = thePanels.filter (function (item) {
+						return (item !== thePanel);
+						});
+					}
+				}
+			}
+		tryPanel (thePanels.find (function (thePanel) {
+			return (thePanel.name === nameChosen);
+			}));
+		thePanels.slice ().forEach (tryPanel);
+		if (thePanelShown === undefined) {
+			theSidebar.style.width = "";
+			document.body.classList.remove ("sidebarShowing");
+			return;
+			}
+		if (thePanels.length > 1) {
+			const divSidebarSwitcher = document.createElement ("div");
+			divSidebarSwitcher.className = "divSidebarSwitcher";
+			thePanels.forEach (function (thePanel) {
+				const spanSidebarSwitch = document.createElement ("span");
+				spanSidebarSwitch.className = "spanSidebarSwitch";
+				spanSidebarSwitch.dataset.name = thePanel.name;
+				spanSidebarSwitch.title = (thePanel.title === undefined) ? thePanel.name : thePanel.title;
+				if (thePanel.icon === undefined) {
+					spanSidebarSwitch.textContent = spanSidebarSwitch.title;
+					}
+				else {
+					const iSidebarSwitch = document.createElement ("i");
+					iSidebarSwitch.className = thePanel.icon;
+					spanSidebarSwitch.appendChild (iSidebarSwitch);
+					}
+				spanSidebarSwitch.classList.toggle ("current", thePanel === thePanelShown);
+				spanSidebarSwitch.addEventListener ("click", function () {
+					showSidebarPanel (thePanel.name);
+					});
+				divSidebarSwitcher.appendChild (spanSidebarSwitch);
+				});
+			theSidebar.insertBefore (divSidebarSwitcher, divSidebarPanel);
+			}
+		}
+	function refreshSidebar () {
+		if (ixCurrentTab >= 0) {
+			drawSidebar (currentTab ());
+			}
+		}
+	function showSidebarPanel (theName) { //the reader's choice, remembered
+		setPref (keySidebarPanel, theName);
+		refreshSidebar ();
+		}
+
+	//prefs
+
+	function getSiteKey (theUrl) { //prefs kept per site are kept by origin, https://example.com; every local file is one site
+		try {
+			if (theUrl.indexOf (prefixViewSource) === 0) {
+				theUrl = theUrl.substr (prefixViewSource.length);
+				}
+			const theOrigin = new URL (theUrl).origin;
+			return ((theOrigin === "null") ? new URL (theUrl).protocol + "//" : theOrigin);
+			}
+		catch (err) {
+			return (undefined);
+			}
+		}
+	function getPreference (theKey) {
+		return (thePreferences.find (function (item) {
+			return (item.key === theKey);
+			}));
+		}
+	function getPref (theKey, theDefault) { //the default given, or else the one the pref was registered with
+		var theValue = (configKeysInPrefs.indexOf (theKey) !== -1) ? config [theKey] : thePrefs.prefs [theKey];
+		if (theValue === undefined) {
+			const thePreference = getPreference (theKey);
+			theValue = ((theDefault === undefined) && (thePreference !== undefined)) ? thePreference.default : theDefault;
+			}
+		return (theValue);
+		}
+	function prefChanged (theKey, theValue, theUrl) { //the pref is changed here, and the listeners told; the app has it already, or is being told
+		const theSite = (theUrl === undefined) ? undefined : getSiteKey (theUrl);
+		if (theUrl === undefined) {
+			if (configKeysInPrefs.indexOf (theKey) !== -1) {
+				config [theKey] = theValue;
+				applyConfigValue (theKey);
+				}
+			else if (theValue === undefined) {
+				delete thePrefs.prefs [theKey];
+				}
+			else {
+				thePrefs.prefs [theKey] = theValue;
+				}
+			}
+		else {
+			if (thePrefs.sites [theSite] === undefined) {
+				thePrefs.sites [theSite] = {};
+				}
+			if (theValue === undefined) {
+				delete thePrefs.sites [theSite] [theKey];
+				}
+			else {
+				thePrefs.sites [theSite] [theKey] = theValue;
+				}
+			}
+		prefListeners.slice ().forEach (function (theFunction) {
+			try {
+				theFunction (theKey, theValue, theSite);
+				}
+			catch (err) {
+				reportError ("A feature's prefs.onChange function failed", err);
+				}
+			});
+		if ((divPrefsPanel !== undefined) && !flSettingFromPanel) {
+			fillPreferences ();
+			}
+		}
+	function setPref (theKey, theValue) { //a promise, resolved when the app has saved it
+		prefChanged (theKey, theValue, undefined);
+		if (configKeysInPrefs.indexOf (theKey) !== -1) {
+			return ((window.mdBrowser.setConfigValue === undefined) ? Promise.resolve () : window.mdBrowser.setConfigValue (theKey, theValue));
+			}
+		return ((window.mdBrowser.setPref === undefined) ? Promise.resolve () : window.mdBrowser.setPref (theKey, theValue));
+		}
+	function getPrefForSite (theUrl, theKey, theDefault) {
+		const theTable = thePrefs.sites [getSiteKey (theUrl)];
+		return (((theTable === undefined) || (theTable [theKey] === undefined)) ? theDefault : theTable [theKey]);
+		}
+	function setPrefForSite (theUrl, theKey, theValue) {
+		const theSite = getSiteKey (theUrl);
+		if (theSite === undefined) {
+			return (Promise.reject (new Error ("Can't keep a pref for " + theUrl + " because it isn't an address.")));
+			}
+		prefChanged (theKey, theValue, theUrl);
+		return ((window.mdBrowser.setPref === undefined) ? Promise.resolve () : window.mdBrowser.setPref (theKey, theValue, theSite));
+		}
+	function applyConfigValue (theKey) { //one of config.json's values changed in the Preferences panel: the window catches up
+		switch (theKey) {
+			case "flBookmarksBar":
+				divBookmarksBar.classList.toggle ("hidden", !config.flBookmarksBar);
+				setPageTop ();
+				break;
+			case "flCalendar":
+				refreshSidebar ();
+				break;
+			}
+		}
+
+	//the Preferences panel
+
+	function addPreference (thePreference) { //{section, key, label, description, type, options, min, max, step, default}
+		if (typeof thePreference.key !== "string") {
+			throw new Error ("addPreference needs a key.");
+			}
+		if (getPreference (thePreference.key) !== undefined) {
+			throw new Error ("There's already a preference with the key " + thePreference.key + ".");
+			}
+		thePreferences.push (thePreference);
+		if (divPrefsPanel !== undefined) {
+			fillPreferences ();
+			}
+		}
+	function setFromPanel (theKey, theValue) {
+		flSettingFromPanel = true; //the panel isn't redrawn under the reader's hand
+		try {
+			setPref (theKey, theValue);
+			}
+		finally {
+			flSettingFromPanel = false;
+			}
+		}
+	function getPreferenceControl (thePreference) {
+		const theValue = getPref (thePreference.key);
+		var theControl;
+		switch (thePreference.type) {
+			case "select":
+				theControl = document.createElement ("select");
+				(thePreference.options || []).forEach (function (theOption) { //a string, or {value, label}
+					const optionPref = document.createElement ("option");
+					const optionValue = (typeof theOption === "object") ? theOption.value : theOption;
+					optionPref.value = String (optionValue);
+					optionPref.textContent = (typeof theOption === "object") ? ((theOption.label === undefined) ? theOption.value : theOption.label) : theOption;
+					optionPref.selected = optionValue === theValue;
+					theControl.appendChild (optionPref);
+					});
+				theControl.addEventListener ("change", function () {
+					const theOption = (thePreference.options || []) [theControl.selectedIndex];
+					setFromPanel (thePreference.key, (typeof theOption === "object") ? theOption.value : theOption); //the option's own value, a number stays a number
+					});
+				break;
+			case "range":
+				theControl = document.createElement ("span");
+				theControl.className = "spanPrefRange";
+				const inputRange = document.createElement ("input"), spanPrefRangeValue = document.createElement ("span");
+				inputRange.type = "range";
+				inputRange.min = (thePreference.min === undefined) ? 0 : thePreference.min;
+				inputRange.max = (thePreference.max === undefined) ? 100 : thePreference.max;
+				inputRange.step = (thePreference.step === undefined) ? 1 : thePreference.step;
+				inputRange.value = (theValue === undefined) ? inputRange.min : theValue;
+				spanPrefRangeValue.className = "spanPrefRangeValue";
+				spanPrefRangeValue.textContent = inputRange.value;
+				inputRange.addEventListener ("input", function () {
+					spanPrefRangeValue.textContent = inputRange.value;
+					setFromPanel (thePreference.key, Number (inputRange.value));
+					});
+				theControl.appendChild (inputRange);
+				theControl.appendChild (spanPrefRangeValue);
+				break;
+			case "text":
+				theControl = document.createElement ("input");
+				theControl.type = "text";
+				theControl.spellcheck = false;
+				theControl.value = (theValue === undefined) ? "" : theValue;
+				theControl.addEventListener ("change", function () {
+					setFromPanel (thePreference.key, theControl.value);
+					});
+				break;
+			default: //checkbox
+				theControl = document.createElement ("input");
+				theControl.type = "checkbox";
+				theControl.checked = theValue === true;
+				theControl.addEventListener ("change", function () {
+					setFromPanel (thePreference.key, theControl.checked);
+					});
+				break;
+			}
+		const theInput = (thePreference.type === "range") ? theControl.querySelector ("input") : theControl;
+		theInput.classList.add ("inputPref");
+		theInput.dataset.key = thePreference.key;
+		theInput.id = "idPref-" + thePreference.key.replace (/[^A-Za-z0-9_-]/g, "-");
+		return (theControl);
+		}
+	function fillPreferences () { //the registered preferences, by section, in the order the sections first appeared
+		const divPrefsBody = divPrefsPanel.querySelector (".divPrefsBody");
+		const theSections = [];
+		thePreferences.forEach (function (thePreference) {
+			const theSection = (thePreference.section === undefined) ? "General" : thePreference.section;
+			if (theSections.indexOf (theSection) === -1) {
+				theSections.push (theSection);
+				}
+			});
+		divPrefsBody.innerHTML = "";
+		theSections.forEach (function (theSection) {
+			const divPrefsSection = document.createElement ("div");
+			divPrefsSection.className = "divPrefsSection";
+			const divPrefsSectionTitle = document.createElement ("div");
+			divPrefsSectionTitle.className = "divPrefsSectionTitle";
+			divPrefsSectionTitle.textContent = theSection;
+			divPrefsSection.appendChild (divPrefsSectionTitle);
+			thePreferences.forEach (function (thePreference) {
+				if (((thePreference.section === undefined) ? "General" : thePreference.section) === theSection) {
+					const divPref = document.createElement ("div");
+					divPref.className = "divPref divPref-" + ((thePreference.type === undefined) ? "checkbox" : thePreference.type);
+					divPref.dataset.key = thePreference.key;
+					const theControl = getPreferenceControl (thePreference);
+					const divPrefText = document.createElement ("div");
+					divPrefText.className = "divPrefText";
+					const labelPref = document.createElement ("label");
+					labelPref.className = "labelPref";
+					labelPref.htmlFor = ((thePreference.type === "range") ? theControl.querySelector ("input") : theControl).id;
+					labelPref.textContent = (thePreference.label === undefined) ? thePreference.key : thePreference.label;
+					divPrefText.appendChild (labelPref);
+					if (thePreference.description !== undefined) {
+						const divPrefDescription = document.createElement ("div");
+						divPrefDescription.className = "divPrefDescription";
+						divPrefDescription.textContent = thePreference.description;
+						divPrefText.appendChild (divPrefDescription);
+						}
+					const divPrefControl = document.createElement ("div");
+					divPrefControl.className = "divPrefControl";
+					divPrefControl.appendChild (theControl);
+					divPref.appendChild (divPrefText);
+					divPref.appendChild (divPrefControl);
+					divPrefsSection.appendChild (divPref);
+					}
+				});
+			divPrefsBody.appendChild (divPrefsSection);
+			});
+		}
+	function hidePreferences () {
+		if (divPrefsPanel !== undefined) {
+			divPrefsPanel.remove ();
+			divPrefsPanel = undefined;
+			}
+		}
+	function showPreferences () { //Preferences... in the app's menu and the three-dots menu
+
+		/*  A panel over the window, the look of the three-dots menu and the
+			stylesheets panel, in the dialogs' font. There's no Save button:
+			a change is the reader's as it's made, the way the stylesheet
+			pills work. Escape, the x, or a click outside closes it.  */
+
+		if (divPrefsPanel !== undefined) {
+			return;
+			}
+		divPrefsPanel = document.createElement ("div");
+		divPrefsPanel.className = "divPrefsPanel";
+		const divPrefsBox = document.createElement ("div");
+		divPrefsBox.className = "divPrefsBox";
+		const divPrefsHeader = document.createElement ("div");
+		divPrefsHeader.className = "divPrefsHeader";
+		const spanPrefsTitle = document.createElement ("span");
+		spanPrefsTitle.className = "spanPrefsTitle";
+		spanPrefsTitle.textContent = "Preferences";
+		const iPrefsClose = document.createElement ("i");
+		iPrefsClose.className = "fas fa-times buttonPrefsClose";
+		iPrefsClose.title = "Close";
+		iPrefsClose.addEventListener ("click", hidePreferences);
+		divPrefsHeader.appendChild (spanPrefsTitle);
+		divPrefsHeader.appendChild (iPrefsClose);
+		const divPrefsBody = document.createElement ("div");
+		divPrefsBody.className = "divPrefsBody";
+		divPrefsBox.appendChild (divPrefsHeader);
+		divPrefsBox.appendChild (divPrefsBody);
+		divPrefsPanel.appendChild (divPrefsBox);
+		divPrefsPanel.addEventListener ("click", function (event) {
+			if (event.target === divPrefsPanel) { //outside the box
+				hidePreferences ();
+				}
+			event.stopPropagation ();
+			});
+		document.body.appendChild (divPrefsPanel);
+		fillPreferences ();
+		}
+
+	//getting around
+
+	function apiLoadUrl (theUrl, theOptions) { //{newTab, background}
+		if ((theOptions !== undefined) && (theOptions.newTab === true)) {
+			openUrlInNewTab (theUrl, theOptions.background === true);
+			}
+		else {
+			loadUrl (currentTab (), theUrl);
+			}
+		}
+	function apiFollowLink (theUrl, theOptions) { //as if the reader had clicked a link to it: an HTML page goes to their other browser, a mirrored site's page comes from the mirror. {newTab}: behind this tab, a cmd-click
+		followLink (currentTab (), theUrl, (theOptions !== undefined) && (theOptions.newTab === true));
+		}
+
+	//startup
+
+	function loadFeature (theFeature) { //a promise, settled when the feature's renderer.js has run; its stylesheet is linked on the way
+		return (new Promise (function (resolve) {
+			if (theFeature.urlStyle !== undefined) {
+				const linkFeature = document.createElement ("link");
+				linkFeature.rel = "stylesheet";
+				linkFeature.className = "linkFeature";
+				linkFeature.dataset.feature = theFeature.slug;
+				linkFeature.href = theFeature.urlStyle;
+				document.head.appendChild (linkFeature);
+				}
+			if (theFeature.urlRenderer === undefined) {
+				resolve ();
+				}
+			else {
+				const scriptFeature = document.createElement ("script");
+				scriptFeature.className = "scriptFeature";
+				scriptFeature.dataset.feature = theFeature.slug;
+				scriptFeature.async = false; //they run in order, by name
+				scriptFeature.addEventListener ("load", resolve);
+				scriptFeature.addEventListener ("error", function () {
+					console.log ("%cCan't load the " + theFeature.slug + " feature's renderer.js.", "color: red");
+					resolve ();
+					});
+				scriptFeature.src = theFeature.urlRenderer;
+				document.body.appendChild (scriptFeature);
+				}
+			}));
+		}
+	function start () { //index.js, at startup, when it has the config and the reader's stylesheet is linked: a promise, settled when every feature's renderer.js has run
+
+		/*  The features' stylesheets go in the head after the reader's
+			stylesheet and before the reader's own CSS (urlUserCss), which
+			is added after this and stays last. So a feature's rule beats
+			the page stylesheet's when they weigh the same, and the
+			reader's own CSS beats both.  */
+
+		if (window.mdBrowser.getFeatures === undefined) { //the demo, a page in someone's browser, has no features
+			return (Promise.resolve ());
+			}
+		addMoreMenuItem ("divMoreMenuPreferences", "Preferences...", showPreferences, document.querySelector (".divMoreMenuItem[data-command='openDataFolder']"));
+		document.addEventListener ("keydown", function (event) {
+			if ((event.key === "Escape") && (divPrefsPanel !== undefined)) {
+				hidePreferences ();
+				}
+			});
+		return (window.mdBrowser.getPrefs ().then (function (jstruct) {
+			thePrefs = jstruct;
+			return (window.mdBrowser.getFeatures ());
+			}).then (function (theFeatures) {
+				api.features = theFeatures.map (function (theFeature) {
+					return (theFeature.slug);
+					});
+				return (Promise.all (theFeatures.map (loadFeature)));
+				}));
+		}
+
+	addPreference ({section: "General", key: "flBookmarksBar", label: "Show the bookmarks bar", description: "The row of bookmarks under the address bar.", type: "checkbox"});
+	addPreference ({section: "General", key: "flCalendar", label: "Show the calendar", description: "Beside the page, on a site whose table of contents is laid out by date.", type: "checkbox"});
+	addPreference ({section: "General", key: "flOpenPdfsInSystemViewer", label: "Open PDFs in the system's PDF viewer", description: "Otherwise a PDF shows in the tab.", type: "checkbox"});
+
+	const api = {
+		features: [], //the slugs of the features that were found, assigned by start
+		on, off, fire,
+		addCommand, setCommandState, runCommand,
+		addToolbarButton,
+		addSidebarPanel, refreshSidebar, showSidebarPanel,
+		prefs: {
+			get: getPref,
+			set: setPref,
+			getForSite: getPrefForSite,
+			setForSite: setPrefForSite,
+			onChange: function (theFunction) { //theFunction (key, value, site): site is the origin for a pref kept per site, undefined otherwise
+				prefListeners.push (theFunction);
+				}
+			},
+		addPreference, showPreferences, hidePreferences,
+		currentTab: function () {
+			return (currentTab ());
+			},
+		getTabs: function () { //the shell's own list, in the order of the tab strip; look, don't reorder
+			return (tabs);
+			},
+		getPageInfo,
+		getPageElement: function () { //.divPage, what came from the Markdown; it's filled again each time a page is shown
+			return (divPage);
+			},
+		getPageColumn: function () { //.divPageColumn, the header the browser draws and the page under it
+			return (divPageColumn);
+			},
+		getConfig: function () {
+			return (config);
+			},
+		getStylesheetName: function () { //"basic", "book"...
+			return (nameStylesheet);
+			},
+		loadUrl: apiLoadUrl,
+		followLink: apiFollowLink,
+		switchToTab: function (ix) {
+			switchToTab (ix);
+			},
+		closeTab: function (ix) {
+			closeTab ((ix === undefined) ? ixCurrentTab : ix);
+			},
+		redrawPage: function () { //the current tab's page, put in the window again; pageShown fires
+			showCurrentTab ();
+			},
+		wireLinks: function (theContainer) { //the links in something a feature drew load in the tab, as the page's do
+			wireLinks (theContainer);
+			},
+		invoke: function (theChannel, ...theArgs) { //the feature's own main.js: "slug.name", what context.handle (name) registered
+			return (window.mdBrowser.featureInvoke (theChannel, ...theArgs));
+			},
+		start, pageShown, pageLoaded, pageWillUnload, linkHovered, drawSidebar, handleAppCommand //for index.js, not for features
+		};
+	return (api);
+	}
+
+window.bonbon = startFeatureApi ();

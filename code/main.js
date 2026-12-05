@@ -10,6 +10,7 @@ const fs = require ("fs");
 const pathTool = require ("path");
 const pageRequests = require ("./pageRequests.js"); //11/2/26 by CC -- the requests, the charter's rules about what counts as a page, favicons and the table of contents; they were in this file until the demo's server needed the same code
 const pageHandlers = require ("./pageHandlers.js"); //11/19/26 by CC -- page handlers: a folder per file extension in the data folder, each with a handler.js that draws pages of that kind
+const featureLoader = require ("./featureLoader.js"); //12/5/26 by CC -- features: a folder per feature in the app's features folder, found at startup; see docs/features.md
 
 var config = {
 	windowWidth: 1000,
@@ -39,7 +40,9 @@ var mainWindow; //assigned by createWindow
 	folder to use in place of the system's, a fresh temporary one for
 	each test run. BONBON_HOME_URL is the home page, over what
 	config.json says, the test's local server. Neither is set when a
-	person runs the app, and then nothing here does anything.  */
+	person runs the app, and then nothing here does anything. A third,
+	BONBON_FEATURES_FOLDER, is read in featureLoader.js: a folder of
+	features made for a test, loaded after the app's own.  */
 
 if ((process.env.BONBON_DATA_FOLDER !== undefined) && (process.env.BONBON_DATA_FOLDER.length > 0)) {
 	app.setPath ("userData", pathTool.resolve (process.env.BONBON_DATA_FOLDER)); //before the app is ready, so everything Electron keeps goes there too
@@ -317,6 +320,8 @@ function buildMenu () {
 			submenu: [
 				{role: "about"},
 				{type: "separator"},
+				{label: "Preferences...", accelerator: "CmdOrCtrl+,", click: function () {sendCommand ("preferences");}}, //12/5/26 by CC -- the panel is the shell's, see featureApi.js
+				{type: "separator"},
 				{role: "quit"}
 				]
 			},
@@ -368,6 +373,7 @@ function buildMenu () {
 			},
 		(process.platform === "darwin") ? {role: "windowMenu"} : {label: "Window", submenu: [{role: "minimize"}, {role: "zoom"}]} //11/21/26 by CC -- CTRL+W OFF THE MAC (issue 3, John Evdemon, who found the cause and tested the cure on Windows 11): there Electron's Window menu has a Close item with the same key as Close Tab, and Close won, so Ctrl+W closed the whole window. The Mac's Window menu has no such item and stays as it was
 		];
+	featureLoader.addToMenu (theTemplate); //12/5/26 by CC -- the commands the features registered, each in the menu it named
 	Menu.setApplicationMenu (Menu.buildFromTemplate (theTemplate));
 	}
 
@@ -770,9 +776,11 @@ app.whenReady ().then (function () {
 	seedStylesheets (); //10/27/26 by CC
 	pageHandlers.init ({extensionsForTypes: config.extensionsForTypes, ctSecsHandlerTimeout: config.ctSecsHandlerTimeout}); //11/19/26 by CC
 	pageHandlers.seedHandlers ();
+	featureLoader.init ({app, config, pageRequests, buildMenu, sendCommand, getMainWindow: function () {return (mainWindow);}}); //12/5/26 by CC -- finds the features and runs each one's main.js
 	recentPages = readHistory ();
 	buildMenu ();
 	createWindow ();
+	featureLoader.windowCreated (mainWindow); //12/5/26 by CC
 	mainWindow.webContents.on ("did-finish-load", function () { //a bon:// link that arrived early
 		urlsWaitingToOpen.forEach (function (pageUrl) {
 			openBonUrl ("bon://" + pageUrl.substr ("http://".length));

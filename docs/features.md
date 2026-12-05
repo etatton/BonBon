@@ -1,0 +1,174 @@
+# Features
+
+How a feature is added to BonBon without editing the app's big files. This page is the contract; the code behind it is `code/featureApi.js` (the window's side), `code/featureLoader.js` (the app's side) and the lines marked 12/5/26 in `index.js`, `main.js` and `preload.js`. `code/test/featureSystem.js` tests everything said here.
+
+## What a feature is
+
+A folder, `code/features/<slug>/`, with any of:
+
+* `renderer.js` -- runs in the shell (index.html), after index.js is loaded and before the first page is drawn. Uses the global `bonbon`.
+* `style.css` -- linked in the shell, after the reader's stylesheet and before the reader's own CSS (urlUserCss), which stays last.
+* `main.js` -- runs in the main process: `module.exports = function (context) {...}`, called once at startup, before there's a window.
+* anything else it needs (a `readme.md`, pictures, a library); only those three names are loaded.
+
+The slug is lower case letters, digits and dashes, starting with a letter. The app scans the folder at startup; a folder that's there is on. Features load in alphabetical order. Nothing in index.html, main.js or preload.js lists them, and **a feature should not edit those files, index.js or index.css**. If you truly need a hook that isn't here, add the smallest one to `featureApi.js` beside the others and say so in your report.
+
+The Content Security Policy applies to a feature: no inline `<script>`, no `eval`, no script or font from the network. Inline styles and `style` elements are allowed. Icons are Font Awesome Free 5.12 (`fas fa-...`, `far`, `fab`); Pro icons aren't there. Bootstrap 2 is loaded, and it floats every element whose class has `span` in it: for a class like `spanMyThing` add `float: none; margin-left: 0; min-height: 0;`. Prefix classes, pref keys, command names and anything you put on a tab object with your slug.
+
+## bonbon, in renderer.js
+
+### Events
+
+`bonbon.on (name, fn)`, `bonbon.off (name, fn)`, `bonbon.fire (name, data)` (for your own events). A listener that throws is reported in the console and the rest still run.
+
+| name | when | fn is called with |
+|---|---|---|
+| `startup` | once, when the tabs are restored and the bookmarks are in | nothing |
+| `pageLoaded` | a page has arrived in a tab (maybe one in the background), just before it's drawn; set `info.tab.scrollY` here to choose where it opens | `info` plus `flFromHistory` (back, forward, reload, a restored tab), `flKeepPlace` (a live reload) |
+| `pageShown` | the current tab's page was put in the window: after a load, a tab switch, a tab closing, the Markdown button, `redrawPage`. The page element is rebuilt each time, so redo anything you added to it | `info` |
+| `pageWillUnload` | a tab is about to ask for another page (a reload too) or close; not fired for an empty tab | `info` plus `urlNext` (undefined when closing), `scrollY` |
+| `tabSwitched` | another tab came to the front (after its `pageShown`) | `{tab, ixTab, tabBefore}` |
+| `tabClosed` | a tab closed | `{tab, ixTab}` |
+| `tabsChanged` | the tab strip was redrawn: opened, closed, moved, chosen, retitled. Often | `{tabs, ixCurrentTab}` |
+| `stylesheetChanged` | the reader chose another stylesheet and it's in | `{name}` |
+| `linkHover` | the mouse moved onto a link, or off (only changes) | the `a` element, or `null` |
+| `<slug>.<name>` | your main.js called `context.send (name, data)` | `data` |
+
+`info` is `{tab, url, title, kind, frontMatter, markdown, flShowSource, flCurrent, element}`. `kind` is `"markdown"` for a page; `"empty"` (a new tab, url undefined); `"loading"` (the page hasn't arrived or didn't come); `"viewSource"`; or `"html"`, `"xml"`, `"text"`, `"image"`, `"pdf"`, `"file"`, `"handler"`. `frontMatter` (an object) and `markdown` (the text as the server sent it, front matter included) are only there for `"markdown"`. `flShowSource` true means the Markdown button is on and the element holds the text, not the page. `element` is `.divPage`.
+
+A tab is the shell's own object: `url`, `title`, `frontMatter`, `source`, `kind`, `html`, `pageHistory`, `ixHistory`, `scrollY`, `toc`, `flShowSource`. Read them; change only `scrollY`. Your own values on it (`tab.myslugThing`) last as long as the tab does and aren't saved.
+
+### Getting around
+
+* `bonbon.currentTab ()`, `bonbon.getTabs ()` (the array, in strip order), `bonbon.getPageInfo (tab)` (the `info` above; the current tab when none is given).
+* `bonbon.getPageElement ()` -- `.divPage`, the rendered Markdown. `bonbon.getPageColumn ()` -- `.divPageColumn`, which holds `.page` > `.divPageHeader` (the arrows) + `.divPage`. The window is what scrolls (`window.scrollY`); the chrome is fixed at the top, `--chromeHeight` pixels tall (a CSS variable on the root).
+* `bonbon.loadUrl (url, {newTab, background})` -- in the current tab, or a new one, in front unless `background`.
+* `bonbon.followLink (url, {newTab})` -- as a click on a link: an HTML page goes to the reader's other browser. `newTab` opens behind.
+* `bonbon.switchToTab (ix)`, `bonbon.closeTab (ix)` (the current one when not given), `bonbon.redrawPage ()`.
+* `bonbon.wireLinks (container)` -- makes the `a` elements in something you drew load in the tab, as the page's do.
+* `bonbon.getConfig ()` (config.json), `bonbon.getStylesheetName ()`, `bonbon.features` (the slugs found).
+
+### Commands
+
+	bonbon.addCommand ({name, label, accelerator, menu, flMoreMenu, type, checked, enabled, fn});
+
+`name` (unique, `"myslug.doIt"`) and `fn` are required. `menu` puts it in that menu of the menu bar, at the bottom under a line: `"File"`, `"Edit"`, `"View"`, `"History"`, `"Bookmarks"`, or a new name (`"Tools"`), which makes a menu before Window. `accelerator` is Electron's (`"CmdOrCtrl+Shift+L"`) and only works with a `menu`. `flMoreMenu: true` also puts it in the three-dots menu. `type: "checkbox"` with `checked` makes a checked item. `bonbon.setCommandState (name, {checked, enabled, label})` changes it later; `bonbon.runCommand (name, param)` runs one (false when there's none or it's disabled).
+
+Keys already taken: CmdOrCtrl with T, W, D, F, G, Shift+G, R, Alt+U, Alt+I, Shift+H, `[`, `]`, `,`, Q, M, and the editing keys Z, Shift+Z, X, C, V, Shift+V, A.
+
+### Toolbar
+
+	const theButton = bonbon.addToolbarButton ({name, icon: "fas fa-book-open", title, onClick: function (event, theButton) {...}});
+
+An icon in the address bar, left of the Markdown button, class `buttonFeature`, `data-name` the name. It answers the element; give it the class `current` (green, on) or `disabled` (gray, clicks ignored).
+
+### Sidebar
+
+	bonbon.addSidebarPanel ({name, title, icon, width, isAvailable: function (tab) {...}, render: function (container, tab) {...}});
+
+The column at the right of the page. One panel shows at a time; the calendar (config.json's `flCalendar`) is one, named `calendar`. `render` fills `container` (a `.divSidebarPanel`, empty, already in the window) each time the current tab is drawn; answer `false` when there's nothing to show for this tab. `isAvailable`, optional, says whether the panel applies at all (your own on/off pref, say). With no panel to show there's no sidebar and the text is centered; with two or more a row of small switches sits above (`icon`, or else `title`), and the reader's choice is remembered. `width` is in pixels, 160 when not given. `bonbon.refreshSidebar ()` draws it again; `bonbon.showSidebarPanel (name)` chooses yours.
+
+### Prefs
+
+Kept by the app in `prefs.json` in the data folder, `{prefs: {...}, sites: {origin: {...}}}`; not in localStorage. The values are in memory in the window, so reading is immediate.
+
+* `bonbon.prefs.get (key, default)` -- when no default is given, the one the key was registered with in `addPreference`.
+* `bonbon.prefs.set (key, value)` -- a promise, resolved when it's saved. `undefined` removes it. Any JSON value.
+* `bonbon.prefs.getForSite (url, key, default)`, `bonbon.prefs.setForSite (url, key, value)` -- kept per site, by the address's origin.
+* `bonbon.prefs.onChange (function (key, value, site) {...})` -- every change, from anywhere; `site` is the origin for a per-site pref, otherwise undefined. Apply your prefs here, so the Preferences panel works live.
+
+### The Preferences panel
+
+	bonbon.addPreference ({section, key, label, description, type, options, min, max, step, default});
+
+Preferences... (the app's menu, CmdOrCtrl+comma, and the three-dots menu) shows every registered preference, grouped by `section` (General is the app's, first), and writes through `bonbon.prefs.set` as the reader changes it; there's no Save. `type` is `"checkbox"` (boolean, the default type), `"select"` (`options`: strings or `{value, label}`; the value keeps its type), `"range"` (`min`, `max`, `step`; a number) or `"text"`. In the panel a row is `.divPref[data-key]` and its control `.inputPref[data-key]`. `bonbon.showPreferences ()` and `bonbon.hidePreferences ()` open and close it.
+
+### Your own main.js
+
+`bonbon.invoke ("myslug.name", ...args)` -- a promise for what the handler your main.js registered with `context.handle ("name", fn)` answers. The channel must start with a feature's slug and a dot; nothing else in the app can be reached this way. Arguments and answers must be things that can be copied (JSON, plus Buffers and dates).
+
+## context, in main.js
+
+* `context.slug`, `context.app` (Electron's), `context.config` (config.json, live), `context.getMainWindow ()` (undefined until it exists).
+* `context.onWindowCreated (function (theWindow) {...})` -- called when the window is made, for `webContents` things.
+* `context.handle (name, function (...args) {...})` -- answers `bonbon.invoke ("myslug." + name, ...)`; may return a promise.
+* `context.send (name, data)` -- fires `"myslug." + name` in the shell.
+* `context.readJson (fname, default)`, `context.writeJson (fname, jstruct)` -- a file in `<data folder>/features/<slug>/` (`context.dataFolder`), synchronous; `fname` is a file name, not a path. `context.folder` is the feature's folder in the app.
+* `context.getPref (key, default)`, `context.setPref (key, value)` -- the same prefs; the shell's `onChange` hears a set.
+* `context.pageRequests` -- the app's own fetching, with its Accept header, redirects and caches: `getPage (url, function (theResult) {...})` (`{flOk, url, frontMatter, html, source}` for a page, `{flOk, kind, ...}` otherwise, `{flOk: false, status, message}` when it didn't come), `getToc (url, function (opmltext) {...})`, `httpGet (url, 0, function (err, theResponse) {...}, acceptHeader)` (`theResponse.status`, `.body`, a Buffer), `isMarkdownUrl`, `getUrlStatus`, `getFavicon`. Fetch from here, not from the window.
+
+A main.js that throws at startup is reported in the console and the app runs without it.
+
+## A worked example
+
+`code/features/readingtime/renderer.js`: how long the page takes to read, in a panel of the sidebar, with a pref, a command and a button.
+
+	/*  readingtime -- 12/5/26 by CC -- how long the page takes to read  */
+
+	function readingtimeGetMinutes (theInfo) {
+		if (theInfo.kind !== "markdown") {
+			return (undefined);
+			}
+		const ctWords = theInfo.element.innerText.split (/\s+/).length;
+		return (Math.max (1, Math.round (ctWords / bonbon.prefs.get ("readingtime.wordsPerMinute"))));
+		}
+
+	bonbon.addPreference ({section: "Reading time", key: "readingtime.flOn", label: "Show the reading time", type: "checkbox", default: true});
+	bonbon.addPreference ({section: "Reading time", key: "readingtime.wordsPerMinute", label: "Words a minute", type: "range", min: 100, max: 500, step: 10, default: 230});
+
+	bonbon.addSidebarPanel ({
+		name: "readingtime",
+		title: "Reading time",
+		icon: "fas fa-clock",
+		isAvailable: function (theTab) {
+			return (bonbon.prefs.get ("readingtime.flOn"));
+			},
+		render: function (theContainer, theTab) {
+			const ctMinutes = readingtimeGetMinutes (bonbon.getPageInfo (theTab));
+			if (ctMinutes === undefined) {
+				return (false);
+				}
+			const divReadingTime = document.createElement ("div");
+			divReadingTime.className = "divReadingTime";
+			divReadingTime.textContent = ctMinutes + ((ctMinutes === 1) ? " minute" : " minutes");
+			theContainer.appendChild (divReadingTime);
+			}
+		});
+
+	function readingtimeToggle () {
+		bonbon.prefs.set ("readingtime.flOn", !bonbon.prefs.get ("readingtime.flOn"));
+		}
+	const readingtimeButton = bonbon.addToolbarButton ({name: "readingtime", icon: "fas fa-clock", title: "Reading time", onClick: readingtimeToggle});
+	bonbon.addCommand ({name: "readingtime.toggle", label: "Reading Time", accelerator: "CmdOrCtrl+Shift+M", menu: "View", flMoreMenu: true, type: "checkbox", checked: bonbon.prefs.get ("readingtime.flOn"), fn: readingtimeToggle});
+
+	function readingtimeApply () {
+		const flOn = bonbon.prefs.get ("readingtime.flOn");
+		readingtimeButton.classList.toggle ("current", flOn);
+		bonbon.setCommandState ("readingtime.toggle", {checked: flOn});
+		bonbon.refreshSidebar ();
+		}
+	bonbon.prefs.onChange (function (theKey) {
+		if (theKey.indexOf ("readingtime.") === 0) {
+			readingtimeApply ();
+			}
+		});
+	bonbon.on ("startup", readingtimeApply);
+
+`style.css` would have `.divReadingTime {font-size: 12px; color: #666;}`. If it kept a log of what was read, `main.js` would be:
+
+	module.exports = function (context) {
+		context.handle ("noteRead", function (theUrl) {
+			const theLog = context.readJson ("log.json", []);
+			theLog.unshift ({url: theUrl, when: new Date ().toISOString ()});
+			context.writeJson ("log.json", theLog.slice (0, 1000));
+			return (theLog.length);
+			});
+		};
+
+and the renderer would call `bonbon.invoke ("readingtime.noteRead", theInfo.url)` in a `pageLoaded` listener. A renderer.js's top-level functions and variables are globals in the window, shared with index.js and every other feature, which is why they all start with the slug.
+
+## Style, and testing
+
+Match the code around you: tabs, a space before call parentheses, the closing brace indented with the body, camelCase with `fl`, `ct`, `ix`, `url` prefixes, and a dated comment on new code, `//12/5/26 by CC -- why`. The charter (docs/charter.md) decides what a feature may do: a page never gets to run script or style itself.
+
+A feature's test is one new file, `code/test/<slug>.js`, built on `test/harness.js` (see `test/README.md`); `npm test` runs every `.js` file in that folder, so nothing else needs editing. Your feature is loaded from `code/features` like any other, so `harness.launchApp ()` has it. The harness has, for features: `evaluate (theApp, fn, param)` (in the shell, where `bonbon` is), `getPrefs`, `setPref`, `runCommand`, `getMenuItems (theApp, "View")`, `clickMenuItem`, `pressAccelerator (theApp, "CmdOrCtrl+Shift+M")` (finds the menu item with that key and chooses it), `pressKey` (a key typed in the window), `scrollPage (theApp, y)` and `pinch (theApp, deltaY, {x, y})` (a wheel event with ctrlKey, what a trackpad pinch is). To keep merges clean, don't edit `test/README.md`, `package.json` or this file; describe your feature in `code/features/<slug>/readme.md`.

@@ -174,6 +174,9 @@ async function launchApp (options) { //a promise for theApp: {electronApp, page,
 				from one run to the next
 			env: more environment variables for the app
 			args: more command line arguments for the app
+			featuresFolder: 12/5/26 by CC -- a folder of features made
+				for the test, loaded after the app's own (it goes to the
+				app as BONBON_FEATURES_FOLDER, see featureLoader.js)
 			beforeWindow: 12/5/26 by CC -- a function called with the
 				Playwright ElectronApplication as soon as the app is
 				running, before its window is waited for; for a test
@@ -212,6 +215,9 @@ async function launchApp (options) { //a promise for theApp: {electronApp, page,
 		}
 	theEnv.BONBON_DATA_FOLDER = dataFolder;
 	theEnv.BONBON_HOME_URL = urlHome;
+	if (options.featuresFolder !== undefined) { //12/5/26 by CC
+		theEnv.BONBON_FEATURES_FOLDER = options.featuresFolder;
+		}
 	for (var x in options.env) {
 		theEnv [x] = options.env [x];
 		}
@@ -385,6 +391,144 @@ function runTest (theName, theTest) { //run an async test (theApp is not made fo
 			}));
 	}
 
+/*  12/5/26 by CC -- FOR A FEATURE'S TEST. What the features lean on:
+	the shell's window.bonbon (docs/features.md), prefs.json, the menu
+	bar, the keyboard, scrolling and the trackpad.  */
+
+function evaluate (theApp, theFunction, theParam) { //run a function in the shell, where bonbon, currentTab, tabs and config are; a promise for what it answers. theParam is its one parameter, anything JSON can carry
+	return (theApp.page.evaluate (theFunction, theParam));
+	}
+
+function getPrefs (theApp) { //a promise for prefs.json as the app has it: {prefs, sites}
+	return (theApp.page.evaluate (function () {
+		return (window.mdBrowser.getPrefs ());
+		}));
+	}
+
+function setPref (theApp, theKey, theValue) { //as a feature would, bonbon.prefs.set: the shell's listeners hear it, and it's in prefs.json when the promise resolves
+	return (theApp.page.evaluate (function (theParams) {
+		return (window.bonbon.prefs.set (theParams.key, theParams.value));
+		}, {key: theKey, value: theValue}));
+	}
+
+function runCommand (theApp, theName, theParam) { //a command a feature registered with addCommand, by name; a promise for true, or false when there's no such command or it's disabled
+	return (theApp.page.evaluate (function (theParams) {
+		return (window.bonbon.runCommand (theParams.name, theParams.param));
+		}, {name: theName, param: theParam}));
+	}
+
+function getMenuItems (theApp, labelMenu) { //a promise for what's in one menu of the menu bar, "View" say: [{label, accelerator, type, checked, enabled}], separators included; undefined when there's no such menu. The app's own menu is "BonBon"
+	return (theApp.electronApp.evaluate (function (electron, labelMenu) {
+		const theMenu = electron.Menu.getApplicationMenu ().items.find (function (theItem) {
+			return (theItem.label === labelMenu);
+			});
+		if ((theMenu === undefined) || (theMenu.submenu === undefined) || (theMenu.submenu === null)) {
+			return (undefined);
+			}
+		return (theMenu.submenu.items.map (function (theItem) {
+			return ({label: theItem.label, accelerator: (theItem.accelerator === null) ? undefined : theItem.accelerator, type: theItem.type, checked: theItem.checked, enabled: theItem.enabled});
+			}));
+		}, labelMenu));
+	}
+
+async function clickMenuItem (theApp, labelMenu, labelItem) { //choose a command in the menu bar, the way a click on it would
+	const flFound = await theApp.electronApp.evaluate (function (electron, theParams) {
+		const theMenu = electron.Menu.getApplicationMenu ().items.find (function (theItem) {
+			return (theItem.label === theParams.labelMenu);
+			});
+		const theItem = ((theMenu === undefined) || !theMenu.submenu) ? undefined : theMenu.submenu.items.find (function (theItem) {
+			return (theItem.label === theParams.labelItem);
+			});
+		if ((theItem === undefined) || !theItem.enabled) {
+			return (false);
+			}
+		theItem.click (undefined, electron.BrowserWindow.getAllWindows () [0], undefined);
+		return (true);
+		}, {labelMenu, labelItem});
+	if (!flFound) {
+		throw new Error ("clickMenuItem: there's no " + labelItem + " in the " + labelMenu + " menu, or it's disabled.");
+		}
+	}
+
+async function pressAccelerator (theApp, theAccelerator) { //a key that belongs to the menu bar, "CmdOrCtrl+Shift+L" say
+
+	/*  A key typed through Playwright goes to the page, not to the
+		system, so it never reaches the menu bar. This finds the menu
+		item that has the accelerator and chooses it, which is what the
+		key does; it throws when no item has it, so a feature's test
+		still proves its key is in the menu. Written as the feature
+		wrote it: CmdOrCtrl and CommandOrControl are the same, case
+		doesn't matter. For a key the page itself listens for, use
+		pressKey.  */
+
+	const theLabel = await theApp.electronApp.evaluate (function (electron, theAccelerator) {
+		function normalize (theText) {
+			return (theText.toLowerCase ().replace (/\s/g, "").replace ("commandorcontrol", "cmdorctrl"));
+			}
+		function findIn (theMenu) {
+			for (var i = 0; i < theMenu.items.length; i++) {
+				const theItem = theMenu.items [i];
+				if ((typeof theItem.accelerator === "string") && (normalize (theItem.accelerator) === normalize (theAccelerator))) {
+					return (theItem);
+					}
+				if (theItem.submenu) {
+					const theFound = findIn (theItem.submenu);
+					if (theFound !== undefined) {
+						return (theFound);
+						}
+					}
+				}
+			return (undefined);
+			}
+		const theItem = findIn (electron.Menu.getApplicationMenu ());
+		if ((theItem === undefined) || !theItem.enabled) {
+			return (undefined);
+			}
+		theItem.click (undefined, electron.BrowserWindow.getAllWindows () [0], undefined);
+		return (theItem.label);
+		}, theAccelerator);
+	if (theLabel === undefined) {
+		throw new Error ("pressAccelerator: no enabled item in the menu bar has the key " + theAccelerator + ".");
+		}
+	return (theLabel); //the label of the item chosen
+	}
+
+function pressKey (theApp, theKeys) { //a key typed in the window, Playwright's names: "Escape", "ArrowDown", "Control+Shift+K", "Meta+k". It goes to whatever has the focus in the shell, as keydown and keyup; the menu bar doesn't see it, see pressAccelerator
+	return (theApp.page.keyboard.press (theKeys));
+	}
+
+function scrollPage (theApp, y) { //scroll the page to y pixels from its top (the window is what scrolls), or to the bottom when y is "bottom"; a promise for where it ended up, after the scroll events have been heard
+	return (theApp.page.evaluate (function (y) {
+		return (new Promise (function (resolve) {
+			window.scrollTo (0, (y === "bottom") ? document.documentElement.scrollHeight : y);
+			requestAnimationFrame (function () {
+				requestAnimationFrame (function () {
+					resolve (window.scrollY);
+					});
+				});
+			}));
+		}, y));
+	}
+
+function pinch (theApp, deltaY, options) { //a pinch on the trackpad, as the page sees one: a wheel event with ctrlKey on. deltaY under zero is fingers spreading, zoom in; over zero, zoom out. options: {x, y}, where in the window, its middle when not given; {selector}, the element to send it to, otherwise the one at x, y. A promise for true when a listener called preventDefault
+
+	/*  Chromium turns a trackpad pinch into wheel events with ctrlKey
+		set, and Ctrl with the mouse wheel is the same event. This one is
+		made in the page, so its isTrusted is false, but it bubbles and
+		can be canceled like the real one.  */
+
+	return (theApp.page.evaluate (function (theParams) {
+		const x = (theParams.x === undefined) ? Math.round (window.innerWidth / 2) : theParams.x;
+		const y = (theParams.y === undefined) ? Math.round (window.innerHeight / 2) : theParams.y;
+		var theTarget = (theParams.selector === undefined) ? document.elementFromPoint (x, y) : document.querySelector (theParams.selector);
+		if (theTarget === null) {
+			theTarget = document.body;
+			}
+		const theEvent = new WheelEvent ("wheel", {deltaY: theParams.deltaY, deltaMode: 0, ctrlKey: true, clientX: x, clientY: y, bubbles: true, cancelable: true, composed: true});
+		return (!theTarget.dispatchEvent (theEvent));
+		}, {deltaY, x: (options === undefined) ? undefined : options.x, y: (options === undefined) ? undefined : options.y, selector: (options === undefined) ? undefined : options.selector}));
+	}
+
 exports.folderFixtures = folderFixtures;
 exports.startServer = startServer;
 exports.launchApp = launchApp;
@@ -396,3 +540,13 @@ exports.screenshot = screenshot;
 exports.close = close;
 exports.assert = assert;
 exports.runTest = runTest;
+exports.evaluate = evaluate; //12/5/26 by CC -- these ten, for a feature's test
+exports.getPrefs = getPrefs;
+exports.setPref = setPref;
+exports.runCommand = runCommand;
+exports.getMenuItems = getMenuItems;
+exports.clickMenuItem = clickMenuItem;
+exports.pressAccelerator = pressAccelerator;
+exports.pressKey = pressKey;
+exports.scrollPage = scrollPage;
+exports.pinch = pinch;

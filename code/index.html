@@ -21,6 +21,7 @@
 		<script src="vendor/highlight/highlight.min.js"></script>
 		<script src="node_modules/dompurify/dist/purify.min.js"></script> <!-- 11/19/26 by CC -- cleans the HTML a page handler sends back; see getHandlerHtml. It's in the app, not on a server: if it didn't load, a handler's HTML would not be shown -->
 		<link rel="stylesheet" href="index.css">
+		<link rel="stylesheet" href="featureApi.css"> <!-- 12/5/26 by CC -- the Preferences panel, the features' buttons and the sidebar's switches -->
 		</head>
 	<body>
 		<div class="divChrome">
@@ -84,6 +85,7 @@
 		<div class="divBookmarksMenuHolder"> <!-- the bookmarks code builds its own menu into this list; the one you see is in the menu bar, so this stays hidden -->
 			<ul id="idBookmarksList"></ul>
 			</div>
+		<script src="featureApi.js"></script> <!-- 12/5/26 by CC -- FEATURES: window.bonbon, what a feature's renderer.js is written to. The features themselves aren't listed here: the app finds them in its features folder and the shell adds a script and a link for each, see docs/features.md. They're files in the app, so the Content Security Policy above allows them as it does these -->
 		<script src="index.js"></script>
 		</body>
 	</html>

@@ -6,8 +6,9 @@ Tests run the real app, with Playwright's Electron driver, against a small local
 
 From the `code` folder, after `npm install`:
 
-	npm test                              # the smoke test, the offline test, then the features test
-	xvfb-run -a node test/smoke.js        # the same thing; any test runs this way
+	npm test                              # every test in the test folder, one after another (test/all.js)
+	xvfb-run -a node test/all.js smoke    # only the ones named
+	xvfb-run -a node test/smoke.js        # one test by itself; any test runs this way
 
 `xvfb-run` is for a Linux machine with no display; on a Mac it's just `node test/smoke.js`. Playwright must be installed where node can find it (globally, with NODE_PATH pointing there); it isn't one of the app's packages. The engine, Electron, isn't fetched by `npm install` any more (since Electron 42): it's downloaded the first time the app or a test starts, a hundred megabytes or so, and kept in `node_modules/electron/dist`. `npx install-electron --no` fetches it ahead of time. A test prints `PASS name` or `FAIL name: why`, and exits with 1 when it fails. Screenshots go in `test/output` (not in git), or the folder `BONBON_TEST_SHOTS` names.
 
@@ -16,6 +17,10 @@ From the `code` folder, after `npm install`:
 * `smoke.js` -- the home page is drawn with the chrome around it, a link is followed, an address is typed.
 * `offline.js` -- the app starts and works with no network, and the window's Content Security Policy refuses nothing the app needs. The app is run with every host name but localhost unresolvable and every request it makes is recorded: the only one that tries to leave is the hit counter's. It checks that the libraries, icons and fonts come from `vendor`, then tries what used to come from a server: an XML file's colors, the alert dialog, the bookmarks outline.
 * `features.js` -- what leans hardest on the engine: tabs (new, switch, open behind, close, saved in tabs.json), back and forward, the `.json` and `.js` page handlers and the hidden window they run in (and that a handler has no Node and no network), a picture as a page, a PDF in a tab (it counts the pixels of the PDF's colored block in the window, and looks for Chromium's PDF viewer), the View Source window, Open local file (the system's dialog is answered for it), the bookmarks dialog, find in page, the two right-click menus and the clipboard, and that every window is sandboxed, isolated and without Node. It also checks the app is running on the Electron `package.json` pins.
+
+* `featureSystem.js` -- the plumbing features are built on, docs/features.md. It writes a feature into a temporary folder (renderer.js, style.css, main.js), starts the app with it, and asks for everything the contract promises: discovery, each event, a command in the menu bar and the three-dots menu, a toolbar button, a sidebar panel beside the calendar, prefs in prefs.json and in the Preferences panel (and config.json's three flags there), the renderer reaching its main.js and nothing else. Then it starts the app again on the same data folder to see the prefs remembered.
+
+`all.js` isn't a test: it runs every other `.js` file here but `harness.js`, each in its own process, and counts the failures. A new test is a new file; nothing lists them.
 
 ## Writing a feature test
 
@@ -46,6 +51,18 @@ Make `test/myfeature.js`, starting from `smoke.js`:
 * `getState (theApp)` -- `{url, title, text, ctTabs, ixCurrentTab, scrollY}`. `getPageText (theApp)` -- the page's text, without the chrome.
 * `screenshot (theApp, path)`, `close (theApp)`, `assert (flCondition, message)`, `runTest (name, asyncFunction)`.
 
+For a feature (docs/features.md):
+
+* `evaluate (theApp, fn, param)` -- runs `fn (param)` in the shell, where `bonbon`, `currentTab ()`, `tabs` and `config` are; a promise for its answer.
+* `getPrefs (theApp)` -- prefs.json as the app has it, `{prefs, sites}`. `setPref (theApp, key, value)` -- through `bonbon.prefs.set`; saved when the promise resolves.
+* `runCommand (theApp, name, param)` -- a command registered with `bonbon.addCommand`; true when it ran.
+* `getMenuItems (theApp, "View")` -- that menu's items, `[{label, accelerator, type, checked, enabled}]`, or undefined; the app's own menu is `"BonBon"`. `clickMenuItem (theApp, "View", "Reload This Page")` -- chooses one.
+* `pressAccelerator (theApp, "CmdOrCtrl+Shift+L")` -- a key that belongs to the menu bar. Playwright's keys go to the page and never reach the menu bar, so this finds the item with that accelerator and chooses it, and throws when there's none; it answers the item's label.
+* `pressKey (theApp, "Control+Shift+K")` -- a key typed in the window, Playwright's names, for what the page itself listens for.
+* `scrollPage (theApp, y)` -- scrolls the page (the window is what scrolls) to `y`, or `"bottom"`; answers where it ended up, after the scroll events.
+* `pinch (theApp, deltaY, {x, y, selector})` -- a trackpad pinch as the page sees one, a wheel event with `ctrlKey`; under zero is zoom in. It's made in the page (isTrusted is false). Answers true when a listener called preventDefault.
+* `launchApp ({featuresFolder})` -- a folder of features made for the test, loaded after the app's own.
+
 In `theApp.page.evaluate` the shell's own globals are there: `currentTab ()`, `tabs`, `loadUrl`, `config`. For the main process use `theApp.electronApp.evaluate`.
 
 ## The fixture site
@@ -62,4 +79,4 @@ In an `.opml`, `.json` or `.xml` fixture `[%origin%]` becomes the server's addre
 
 ## How the app knows it's a test
 
-Two environment variables, read in `main.js` (FOR TESTING): `BONBON_DATA_FOLDER`, the data folder to use, and `BONBON_HOME_URL`, the home page. The harness sets both, and points `urlHitCounterServer` at the fixture server.
+Two environment variables, read in `main.js` (FOR TESTING): `BONBON_DATA_FOLDER`, the data folder to use, and `BONBON_HOME_URL`, the home page. The harness sets both, and points `urlHitCounterServer` at the fixture server. A third, `BONBON_FEATURES_FOLDER`, read in `featureLoader.js`, is what `featuresFolder` sets.
