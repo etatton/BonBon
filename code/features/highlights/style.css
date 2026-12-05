@@ -1,0 +1,258 @@
+/* highlights -- 12/5/26 by CC -- highlights and notes: the paint on the page's words, the small box beside them, and the list in the sidebar. The paint is the CSS Custom Highlight API's: renderer.js names ranges, and these rules color them. Nothing here changes how the page is laid out */
+
+/* the four colors, see-through, so they sit as well under dark words on a light page as under light words on a dark one */
+::highlight(highlights-yellow) {
+	background-color: rgba(255, 212, 0, 0.42);
+	}
+::highlight(highlights-green) {
+	background-color: rgba(72, 199, 116, 0.40);
+	}
+::highlight(highlights-blue) {
+	background-color: rgba(84, 160, 255, 0.40);
+	}
+::highlight(highlights-pink) {
+	background-color: rgba(255, 105, 170, 0.40);
+	}
+::highlight(highlights-noted) { /* one with a note: a dotted line under it */
+	text-decoration: underline dotted;
+	}
+::highlight(highlights-flash) { /* the one just gone to from the sidebar, for a moment */
+	background-color: rgba(255, 150, 50, 0.55);
+	}
+mark.markFind::highlight(highlights-yellow), mark.markFind::highlight(highlights-green), mark.markFind::highlight(highlights-blue), mark.markFind::highlight(highlights-pink), mark.markFind::highlight(highlights-flash) { /* a match of find-in-page inside a highlight keeps find's own color */
+	background-color: transparent;
+	}
+.divPage.highlightsOver {
+	cursor: pointer;
+	}
+
+/* the box beside the words: the three-dots menu's box, small */
+.divHighlightsPopover {
+	display: none;
+	position: fixed;
+	top: 0;
+	left: 0;
+	z-index: 9; /* under the chrome, which is 10: it never covers the address bar */
+	box-sizing: border-box;
+	max-width: 320px;
+	padding: 5px 6px;
+	font-family: Ubuntu, "Helvetica Neue", Helvetica, Arial, sans-serif;
+	font-size: 13px;
+	line-height: 1.4;
+	color: #222; /* its own, whatever the page's stylesheet does to the body */
+	background-color: white;
+	border: 1px solid #ccc;
+	border-radius: 6px;
+	box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+	user-select: none;
+	}
+.divHighlightsPopover.showing {
+	display: block;
+	}
+.divHighlightsRow {
+	display: flex;
+	align-items: center;
+	gap: 2px;
+	}
+.divHighlightsRowRight {
+	justify-content: flex-end;
+	gap: 6px;
+	margin-top: 6px;
+	}
+.divHighlightsPopover .buttonHighlightsAction { /* two classes, so these beat bootstrap's button rules */
+	margin: 0;
+	padding: 3px 8px;
+	font: inherit;
+	line-height: 1.4;
+	white-space: nowrap;
+	color: #222;
+	background: none;
+	border: none;
+	border-radius: 4px;
+	box-shadow: none;
+	cursor: pointer;
+	}
+.divHighlightsPopover .buttonHighlightsAction:hover {
+	background-color: #f0f0f0;
+	}
+.divHighlightsPopover .buttonHighlightsAction i {
+	margin-right: 6px;
+	font-size: 12px;
+	color: #666;
+	}
+.divHighlightsPopover .buttonHighlightsDelete {
+	color: #b3261e;
+	}
+.divHighlightsPopover .buttonHighlightsSave {
+	color: white;
+	background-color: #222;
+	}
+.divHighlightsPopover .buttonHighlightsSave:hover {
+	background-color: #444;
+	}
+.divHighlightsColors {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	padding: 0 6px;
+	}
+.buttonHighlightsColor[data-color="yellow"], .divHighlightsItem[data-color="yellow"] {
+	--highlightsColor: #ffd84d;
+	}
+.buttonHighlightsColor[data-color="green"], .divHighlightsItem[data-color="green"] {
+	--highlightsColor: #7fd99f;
+	}
+.buttonHighlightsColor[data-color="blue"], .divHighlightsItem[data-color="blue"] {
+	--highlightsColor: #8dbfff;
+	}
+.buttonHighlightsColor[data-color="pink"], .divHighlightsItem[data-color="pink"] {
+	--highlightsColor: #ff9cc8;
+	}
+.divHighlightsPopover .buttonHighlightsColor { /* a dot */
+	width: 16px;
+	height: 16px;
+	margin: 0;
+	padding: 0;
+	background: none;
+	background-color: var(--highlightsColor);
+	border: 1px solid rgba(0, 0, 0, 0.18);
+	border-radius: 50%;
+	box-shadow: none;
+	cursor: pointer;
+	}
+.divHighlightsPopover .buttonHighlightsColor:hover {
+	border-color: rgba(0, 0, 0, 0.5);
+	}
+.divHighlightsPopover .buttonHighlightsColor.current { /* the one it is: ringed */
+	box-shadow: 0 0 0 2px white, 0 0 0 3px #555;
+	}
+.divHighlightsDivider {
+	align-self: stretch;
+	width: 1px;
+	margin: 3px 4px;
+	background-color: #ddd;
+	}
+.divHighlightsNote { /* the note, over the buttons */
+	max-width: 300px;
+	max-height: 180px;
+	margin-bottom: 5px;
+	padding: 3px 8px 7px 8px;
+	overflow-y: auto;
+	white-space: pre-wrap;
+	overflow-wrap: break-word;
+	border-bottom: 1px solid #eee;
+	user-select: text;
+	}
+.divHighlightsStatus {
+	max-width: 300px;
+	margin-bottom: 5px;
+	padding: 2px 8px 6px 8px;
+	font-size: 12px;
+	color: #777;
+	border-bottom: 1px solid #eee;
+	}
+.divHighlightsPopover .textareaHighlightsNote {
+	display: block;
+	box-sizing: border-box;
+	width: 290px;
+	height: auto;
+	min-height: 84px;
+	margin: 2px;
+	padding: 6px 8px;
+	font: inherit;
+	line-height: 1.4;
+	color: #222;
+	background-color: white;
+	border: 1px solid #bbb;
+	border-radius: 4px;
+	box-shadow: none;
+	outline: none;
+	resize: vertical;
+	}
+.divHighlightsPopover .textareaHighlightsNote:focus {
+	border-color: #4a90d9;
+	box-shadow: none;
+	}
+
+/* the sidebar's panel, as quiet as the calendar */
+.spanHighlightsLink { /* bootstrap floats any class with span in its name */
+	float: none;
+	margin-left: 0;
+	min-height: 0;
+	}
+.divHighlightsPanel { /* on the page's own background, so in the stylesheet's own quiet color, dark or light; the bundled stylesheets all name it --muted */
+	padding-right: 8px; /* the sidebar runs to the window's edge when the window is narrow */
+	color: var(--muted, #666);
+	}
+.divHighlightsPanelTitle {
+	margin-bottom: 8px;
+	font-size: 11px;
+	font-weight: bold;
+	}
+.divHighlightsPanelEmpty { /* 12/5/26 by CC -- the page's last highlight was deleted */
+	font-size: 11px;
+	font-style: italic;
+	opacity: 0.8;
+	}
+.divHighlightsPanelSubtitle {
+	margin: 12px 0 6px 0;
+	font-size: 10px;
+	font-weight: bold;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	opacity: 0.8;
+	}
+.divHighlightsList {
+	max-height: calc(100vh - var(--chromeHeight, 115px) - 130px);
+	overflow-y: auto;
+	}
+.divHighlightsItem {
+	margin-bottom: 8px;
+	padding: 1px 0 1px 8px;
+	border-left: 3px solid var(--highlightsColor, #ddd);
+	line-height: 1.4;
+	cursor: pointer;
+	}
+.divHighlightsItemQuote {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 3;
+	overflow: hidden;
+	overflow-wrap: break-word;
+	}
+.divHighlightsItem:hover .divHighlightsItemQuote {
+	color: var(--fg, #222);
+	}
+.divHighlightsItemNote {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 4;
+	overflow: hidden;
+	overflow-wrap: break-word;
+	margin-top: 3px;
+	color: var(--fg, #333);
+	white-space: pre-wrap;
+	}
+.divHighlightsItem.orphaned {
+	border-left-style: dotted;
+	}
+.divHighlightsItem.orphaned .divHighlightsItemQuote {
+	font-style: italic;
+	opacity: 0.6;
+	}
+.divHighlightsPanelLinks {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 2px 12px;
+	margin-top: 10px;
+	padding-top: 8px;
+	border-top: 1px solid rgba(128, 128, 128, 0.25);
+	font-size: 10px;
+	}
+.spanHighlightsLink {
+	opacity: 0.85;
+	cursor: pointer;
+	}
+.spanHighlightsLink:hover {
+	text-decoration: underline;
+	}
