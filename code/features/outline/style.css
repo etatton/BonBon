@@ -1,0 +1,80 @@
+/* outline -- 12/5/26 by CC -- the page's headings in the sidebar: small, grey, quiet like the calendar; the heading being read is darker. The colors come from the stylesheet's own variables when it has them, so the outline reads in a dark stylesheet too */
+.divOutline {
+	font-family: Ubuntu, "Helvetica Neue", Helvetica, Arial, sans-serif;
+	font-size: 11px;
+	color: var(--muted, #666);
+	}
+.divOutlineHeader {
+	margin-bottom: 6px;
+	font-size: 11px;
+	font-weight: bold;
+	color: var(--muted, #777);
+	}
+.divOutlineList { /* a long outline scrolls in here, not the page */
+	max-height: calc(100vh - var(--chromeHeight, 115px) - 90px);
+	overflow-y: auto;
+	overflow-x: hidden;
+	margin-right: 4px;
+	scrollbar-width: thin;
+	}
+.divOutlineRow {
+	display: flex;
+	align-items: baseline;
+	min-height: 20px;
+	line-height: 20px;
+	}
+.divOutlineRow.outlineHidden {
+	display: none;
+	}
+.divOutlineRow button.outlineFold {
+	padding: 0;
+	margin-left: 3px; /* the current row's bar doesn't touch it */
+	border: none;
+	background: none;
+	font: inherit;
+	line-height: inherit;
+	text-align: center;
+	}
+.divOutlineRow button.outlineFold i {
+	font-size: 8px;
+	}
+.divOutlineRow button.outlineFold {
+	flex: none;
+	width: 12px;
+	font-size: 8px;
+	color: var(--muted, #aaa);
+	opacity: 0.7;
+	cursor: pointer;
+	transition: transform 0.12s;
+	}
+.divOutlineRow button.outlineFold:hover {
+	opacity: 1;
+	color: var(--fg, #333);
+	}
+.divOutlineRow.outlineFolded button.outlineFold {
+	transform: rotate(-90deg);
+	}
+.divOutlineRow button.outlineFoldNone {
+	visibility: hidden;
+	cursor: default;
+	}
+.divOutlineRow a.aOutlineItem {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	color: var(--muted, #666);
+	text-decoration: none;
+	}
+.divOutlineRow a.aOutlineItem:hover {
+	color: var(--fg, #111);
+	}
+.divOutlineRow.outlineCurrent a.aOutlineItem {
+	color: var(--fg, #111);
+	font-weight: bold;
+	}
+.divOutlineRow.outlineCurrent {
+	box-shadow: inset 2px 0 0 var(--muted, #999);
+	background: rgba(128, 128, 128, 0.12);
+	}

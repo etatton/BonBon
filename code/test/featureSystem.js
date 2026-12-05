@@ -275,7 +275,7 @@ harness.runTest ("feature system", async function () {
 
 		//the sidebar: the feature's panel, and the calendar beside it
 		harness.assert (await thePage.locator (".divSidebar .divSidebarPanel .divCalendar").isVisible (), "the calendar should be the panel showing on a dated page, as before.");
-		harness.assert ((await thePage.locator (".divSidebarSwitcher .spanSidebarSwitch").count ()) === 2, "with two panels there should be two switches.");
+		harness.assert ((await thePage.locator (".divSidebarSwitcher .spanSidebarSwitch").count ()) >= 2, "with two panels there should be two switches, at least."); //12/5/26 by CC -- the app's own features may have panels
 		await thePage.click (".spanSidebarSwitch[data-name='testfeature']");
 		harness.assert ((await thePage.locator (".divSidebarPanel[data-name='testfeature'] .divTestPanel").innerText ()).indexOf ("panel for Welcome aboard") !== -1, "the feature's panel should be drawn, with the tab it was given.");
 		harness.assert ((await thePage.locator (".divTestPanel").evaluate (function (theElement) {
@@ -361,6 +361,9 @@ harness.runTest ("feature system", async function () {
 		await thePage.click (".divMoreMenuItem:text-is('Preferences...')");
 		harness.assert (await thePage.locator (".divPrefsPanel .divPrefsBox").isVisible (), "Preferences... in the three-dots menu should open the panel.");
 		await thePage.click (".buttonPrefsClose");
+		await harness.evaluate (theApp, function () { //12/5/26 by CC -- the app's own panels (the outline) are put away, so the test feature's is the only one
+			bonbon.prefs.set ("outline.flOn", false);
+			});
 		harness.assert ((await thePage.locator (".divSidebarSwitcher").count ()) === 0, "with the calendar off there's one panel, and no switches.");
 		harness.assert (await thePage.locator (".divSidebarPanel[data-name='testfeature']").isVisible (), "and the one panel still shows.");
 

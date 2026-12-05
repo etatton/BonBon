@@ -45,6 +45,7 @@ A tab is the shell's own object: `url`, `title`, `frontMatter`, `source`, `kind`
 ### Getting around
 
 * `bonbon.currentTab ()`, `bonbon.getTabs ()` (the array, in strip order), `bonbon.getPageInfo (tab)` (the `info` above; the current tab when none is given).
+* `bonbon.setAnchor (tab, id)` -- the tab's address gets `#id`, as a link to a place in the page does it: the address bar, the saved tabs, and `anchorFollowed` is fired. The caller does the scrolling.
 * `bonbon.getPageElement ()` -- `.divPage`, the rendered Markdown. `bonbon.getPageColumn ()` -- `.divPageColumn`, which holds `.page` > `.divPageHeader` (the arrows) + `.divPage`. The window is what scrolls (`window.scrollY`); the chrome is fixed at the top, `--chromeHeight` pixels tall (a CSS variable on the root).
 * `bonbon.loadUrl (url, {newTab, background})` -- in the current tab, or a new one, in front unless `background`.
 * `bonbon.followLink (url, {newTab})` -- as a click on a link: an HTML page goes to the reader's other browser. `newTab` opens behind.

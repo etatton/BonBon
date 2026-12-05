@@ -910,6 +910,16 @@ function startFeatureApi () {
 		currentTab: function () {
 			return (currentTab ());
 			},
+		setAnchor: function (theTab, theId) { //12/5/26 by CC -- the tab's address gets #theId, the way a link to a place in the page does it: the address bar, the saved tabs, anchorFollowed. The caller scrolls
+			if (theTab.url !== undefined) {
+				theTab.url = urlWithoutHash (theTab.url) + "#" + theId;
+				if (theTab === currentTab ()) {
+					inputAddress.value = theTab.url;
+					}
+				saveTabs ();
+				fire ("anchorFollowed", {tab: theTab, url: theTab.url});
+				}
+			},
 		getTabs: function () { //the shell's own list, in the order of the tab strip; look, don't reorder
 			return (tabs);
 			},
