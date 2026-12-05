@@ -521,6 +521,7 @@ function wireLinks (theContainer) { //a click loads the link in this tab; a cmd-
 				inputAddress.value = theTab.url;
 				scrollToAnchor (theTab.url);
 				saveTabs ();
+				bonbon.fire ("anchorFollowed", {tab: theTab, url: theTab.url}); //12/5/26 by CC -- the tab's address changed and no page was loaded
 				}
 			else {
 				followLink (theTab, theLink.href, event.metaKey); //11/5/26 by CC -- in this tab, or a cmd-click in a new one behind it; a mirrored site's page goes to the Markdown version here
@@ -1418,12 +1419,13 @@ function showCurrentTab () { //put the current tab's page in the window
 	else {
 		divPage.innerHTML = theTab.html;
 		}
+	bonbon.pageDrawn (theTab); //12/5/26 by CC -- this tab's page is what's in the window now, so getPageInfo can say so
 	fillPageHeader (theTab); //10/16/26 by CC
-	bonbon.drawSidebar (theTab); //10/17/26 by CC. 12/5/26: the calendar, or a feature's panel
 	addHeadingLinks (); //10/19/26 by CC
 	resolvePageUrls (theTab);
 	captionImages (); //10/16/26 by CC. 10/30/26: before floatLeadImages, so a picture with a # link after it isn't taken for a margin image
 	floatLeadImages ();
+	bonbon.drawSidebar (theTab); //10/17/26 by CC. 12/5/26: the calendar, or a feature's panel; after the page's links are made whole and its headings have their links, so a panel that reads the page reads it finished, and before the arrows are balanced, which measures the column the sidebar narrows
 	balancePageArrows (); //11/12/26 by CC
 	wireLinks (divPage);
 	inputAddress.value = (theTab.url === undefined) ? "" : theTab.url;
@@ -1685,6 +1687,7 @@ function loadUrl (theTab, theUrl, flFromHistory, flKeepPlace, flFromLink) { //11
 				theTab.html = htmlBefore;
 				theTab.flShowSource = flShowSourceBefore;
 				}
+			bonbon.pageLoadFailed (theTab, theUrl, theResult, flToBrowser); //12/5/26 by CC -- the other end of pageWillUnload when no page comes: the tab is back on what it had
 			if ((urlBefore !== undefined) && (theTab.source !== undefined) && (theTab.kind === undefined)) {
 				watchForUpdates (theTab);
 				}
@@ -2900,6 +2903,9 @@ function startup () {
 				break;
 			case "openUrlInNewTab": //from the right-click menu on a link
 				openUrlInNewTab (theParam, true);
+				break;
+			case "followLink": //12/5/26 by CC -- an address the window was about to go to itself, a link nothing had wired or one dropped on the chrome; the app stopped it, see NO NAVIGATION in main.js, and it opens as a clicked link does
+				followLink (currentTab (), theParam, false);
 				break;
 			case "openFile": //11/27/26 by CC -- Open local file... in the File menu: in this tab when it's empty, otherwise in a new one, in front
 				if (currentTab ().url === undefined) {

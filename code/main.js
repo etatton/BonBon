@@ -10,6 +10,44 @@ const fs = require ("fs");
 const pathTool = require ("path");
 const pageRequests = require ("./pageRequests.js"); //11/2/26 by CC -- the requests, the charter's rules about what counts as a page, favicons and the table of contents; they were in this file until the demo's server needed the same code
 const pageHandlers = require ("./pageHandlers.js"); //11/19/26 by CC -- page handlers: a folder per file extension in the data folder, each with a handler.js that draws pages of that kind
+/*  12/5/26 by CC -- ONLY THE SHELL ASKS. Everything the app does for a
+	window it does when asked on a channel named mdBrowser.something, and
+	the only page that may ask is the shell, index.html, in the top frame
+	of the main window. Each handler is wrapped here, as it's registered,
+	so a call from any other page or frame is refused before the handler
+	sees it. Nothing but the shell should ever be in that frame, see NO
+	NAVIGATION in createWindow; this is the second lock, for the day the
+	first one fails. It comes before featureLoader.js is loaded, which
+	registers handlers of its own.  */
+
+const pathShell = pathTool.join (__dirname, "index.html");
+const urlShell = require ("url").pathToFileURL (pathShell).href;
+
+function isFromShell (event) {
+	const theFrame = event.senderFrame; //null when the frame that asked is already gone
+	if ((mainWindow === undefined) || (theFrame === null) || (theFrame === undefined)) {
+		return (false);
+		}
+	if ((event.sender !== mainWindow.webContents) || (theFrame !== mainWindow.webContents.mainFrame)) {
+		return (false);
+		}
+	try { //the two are compared as files, so it doesn't matter how each address spells a space or an accent in the path to the app
+		return (pathTool.resolve (require ("url").fileURLToPath (theFrame.url.split ("#") [0].split ("?") [0])) === pathShell);
+		}
+	catch (err) { //not a file's address
+		return (false);
+		}
+	}
+const ipcHandle = ipcMain.handle.bind (ipcMain);
+ipcMain.handle = function (theChannel, theFunction) {
+	ipcHandle (theChannel, function (event, ...theArgs) {
+		if (!isFromShell (event)) {
+			throw new Error ("Only the shell can ask for " + theChannel + ".");
+			}
+		return (theFunction (event, ...theArgs));
+		});
+	};
+
 const featureLoader = require ("./featureLoader.js"); //12/5/26 by CC -- features: a folder per feature in the app's features folder, found at startup; see docs/features.md
 
 var config = {
@@ -377,6 +415,60 @@ function buildMenu () {
 	Menu.setApplicationMenu (Menu.buildFromTemplate (theTemplate));
 	}
 
+/*  12/5/26 by CC -- NO NAVIGATION. The main window holds one page for
+	as long as it's open, the shell, and the shell is what has the bridge
+	to the app (preload.js). A page is drawn inside the shell; the window
+	never goes to it. But nothing said so: a link the shell hadn't wired
+	(a feature draws one in a panel and forgets bonbon.wireLinks), or an
+	address dropped on the chrome, took the whole window to that address,
+	and the page that arrived had the bridge. Now the window can't leave.
+	A navigation in the top frame is stopped, whatever asked for it, and
+	the address is handed to the shell to open the way a clicked link
+	opens, so the forgotten link still works. A new window is never made;
+	the address opens in a tab behind this one, a cmd-click's place. A
+	frame inside the shell may only be the PDF viewer's: the blob the
+	shell made for a PDF, and Chromium's own viewer inside it.
+
+	One navigation is the browser's to finish: the Download link on the
+	page for a file that isn't a page (getDownloadHtml in index.js). Its
+	address is one the app just fetched and found to be a file, so it's
+	remembered here, and a navigation to it becomes a download.  */
+
+const idPdfViewerExtension = "mhjfbmdgcfjbbpaeojofohoefgiehjai"; //Chromium's PDF viewer
+var urlsOfFiles = new Set (); //the addresses getPage found to be files to download, this run
+
+function isShellAddress (theUrl) { //http, https or a local file: what a tab can be asked to open
+	return ((typeof theUrl === "string") && /^(https?|file):/i.test (theUrl));
+	}
+function isPdfFrameAddress (theUrl) {
+	return ((theUrl === "about:blank") || (theUrl.indexOf ("blob:file://") === 0) || (theUrl.indexOf ("chrome-extension://" + idPdfViewerExtension + "/") === 0));
+	}
+function lockNavigation (theWebContents, flShell) { //flShell: the main window, whose stopped navigations go to the shell; any other window's are just stopped
+	theWebContents.on ("will-frame-navigate", function (event) { //every frame, the top one included
+		if (!event.isMainFrame) {
+			if (!(flShell && isPdfFrameAddress (event.url))) {
+				event.preventDefault ();
+				}
+			return;
+			}
+		event.preventDefault ();
+		if (flShell) {
+			if (urlsOfFiles.has (event.url)) {
+				theWebContents.downloadURL (event.url);
+				}
+			else if (isShellAddress (event.url) && (event.url.split ("#") [0] !== urlShell)) {
+				sendCommand ("followLink", event.url);
+				}
+			}
+		});
+	theWebContents.setWindowOpenHandler (function (theDetails) {
+		if (flShell && isShellAddress (theDetails.url)) {
+			sendCommand ("openUrlInNewTab", theDetails.url);
+			}
+		return ({action: "deny"});
+		});
+	}
+
 function createWindow () {
 	const theOptions = {
 		width: config.windowWidth,
@@ -400,6 +492,7 @@ function createWindow () {
 		theOptions.icon = pathTool.join (__dirname, "bonbon.png");
 		}
 	mainWindow = new BrowserWindow (theOptions);
+	lockNavigation (mainWindow.webContents, true); //12/5/26 by CC
 	mainWindow.loadFile ("index.html");
 	mainWindow.on ("closed", function () {
 		mainWindow = undefined;
@@ -460,6 +553,7 @@ ipcMain.handle ("mdBrowser.openSourceWindow", function (event, theUrl, theSource
 			webviewTag: false
 			}
 		});
+	lockNavigation (sourceWindow.webContents, false); //12/5/26 by CC -- it shows text and goes nowhere
 	sourceWindow.loadURL ("data:text/html;charset=utf-8," + encodeURIComponent (htmltext));
 	});
 
@@ -692,20 +786,25 @@ function openPdfInSystemViewer (theResult, callback) { //callback (err)
 
 ipcMain.handle ("mdBrowser.getPage", function (event, theUrl, flAsItCame) { //11/21/26: flAsItCame, for View Source, see getPage in pageRequests.js
 	return (new Promise (function (resolve) {
-		pageRequests.getPage (theUrl, function (theResult) {
-			if (theResult.flOk && (theResult.kind === "pdf") && config.flOpenPdfsInSystemViewer && (flAsItCame !== true)) { //11/21/26 by CC
-				openPdfInSystemViewer (theResult, function (err) {
-					if (err) {
-						resolve ({flOk: false, url: theResult.url, status: 0, message: err.message});
-						}
-					else {
-						resolve ({flOk: true, kind: "openedOutside", url: theResult.url});
-						}
-					});
-				}
-			else {
-				pageHandlers.handlePage (theUrl, theResult, resolve); //11/19/26 by CC -- a page that isn't Markdown goes to its handler, if there's one for its extension
-				}
+		pageRequests.getPage (theUrl, function (theFetched) {
+			featureLoader.pageFetched (theUrl, theFetched, flAsItCame === true, function (theResult) { //12/5/26 by CC -- the features' main.js see the answer first, and one can put another in its place, a page it kept for reading offline say; see pageFetched in featureLoader.js
+				if (theResult.flOk && (theResult.kind === "file")) { //12/5/26 by CC -- its Download link is a navigation the window is allowed, see NO NAVIGATION
+					urlsOfFiles.add (theResult.url);
+					}
+				if (theResult.flOk && (theResult.kind === "pdf") && config.flOpenPdfsInSystemViewer && (flAsItCame !== true)) { //11/21/26 by CC
+					openPdfInSystemViewer (theResult, function (err) {
+						if (err) {
+							resolve ({flOk: false, url: theResult.url, status: 0, message: err.message});
+							}
+						else {
+							resolve ({flOk: true, kind: "openedOutside", url: theResult.url});
+							}
+						});
+					}
+				else {
+					pageHandlers.handlePage (theUrl, theResult, resolve); //11/19/26 by CC -- a page that isn't Markdown goes to its handler, if there's one for its extension
+					}
+				});
 			}, flAsItCame === true);
 		}));
 	});

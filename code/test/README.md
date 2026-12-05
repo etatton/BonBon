@@ -20,6 +20,8 @@ From the `code` folder, after `npm install`:
 
 * `featureSystem.js` -- the plumbing features are built on, docs/features.md. It writes a feature into a temporary folder (renderer.js, style.css, main.js), starts the app with it, and asks for everything the contract promises: discovery, each event, a command in the menu bar and the three-dots menu, a toolbar button, a sidebar panel beside the calendar, prefs in prefs.json and in the Preferences panel (and config.json's three flags there), the renderer reaching its main.js and nothing else. Then it starts the app again on the same data folder to see the prefs remembered.
 
+* `featureHooks.js` -- what a review of the feature system found, kept fixed: the main window can't be taken to another address (a link a feature didn't wire, `window.open`, a script setting `location`), a pref or a site can't be named `__proto__`, `pageLoaded` doesn't offer the page element while the window holds the page before, a sidebar panel is drawn when the page's links are whole; and the hooks added then: `context.onPageFetched`, `goBack`, `goForward`, `getNeighbors`, `goNeighbor`, `newTab`, `moveTab`, `updateChromeHeight`, and the events `anchorFollowed`, `pageLoadFailed` and `windowWillClose`.
+
 `all.js` isn't a test: it runs every other `.js` file here but `harness.js`, each in its own process, and counts the failures. A new test is a new file; nothing lists them.
 
 ## Writing a feature test

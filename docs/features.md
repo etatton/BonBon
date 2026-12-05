@@ -1,6 +1,6 @@
 # Features
 
-How a feature is added to BonBon without editing the app's big files. This page is the contract; the code behind it is `code/featureApi.js` (the window's side), `code/featureLoader.js` (the app's side) and the lines marked 12/5/26 in `index.js`, `main.js` and `preload.js`. `code/test/featureSystem.js` tests everything said here.
+How a feature is added to BonBon without editing the app's big files. This page is the contract; the code behind it is `code/featureApi.js` (the window's side), `code/featureLoader.js` (the app's side) and the lines marked 12/5/26 in `index.js`, `main.js` and `preload.js`. `code/test/featureSystem.js` and `code/test/featureHooks.js` test what's said here.
 
 ## What a feature is
 
@@ -24,19 +24,22 @@ The Content Security Policy applies to a feature: no inline `<script>`, no `eval
 | name | when | fn is called with |
 |---|---|---|
 | `startup` | once, when the tabs are restored and the bookmarks are in | nothing |
-| `pageLoaded` | a page has arrived in a tab (maybe one in the background), just before it's drawn; set `info.tab.scrollY` here to choose where it opens | `info` plus `flFromHistory` (back, forward, reload, a restored tab), `flKeepPlace` (a live reload) |
+| `pageLoaded` | a page has arrived in a tab (maybe one in the background), before it's drawn: the window still shows the page that was there, so `info.element` is undefined here. Read the new page from `info.markdown` or `info.tab.html`, or wait for `pageShown`. Set `info.tab.scrollY` here to choose where it opens | `info` plus `flFromHistory` (back, forward, reload, a restored tab), `flKeepPlace` (a live reload) |
 | `pageShown` | the current tab's page was put in the window: after a load, a tab switch, a tab closing, the Markdown button, `redrawPage`. The page element is rebuilt each time, so redo anything you added to it | `info` |
-| `pageWillUnload` | a tab is about to ask for another page (a reload too) or close; not fired for an empty tab | `info` plus `urlNext` (undefined when closing), `scrollY` |
+| `pageWillUnload` | a tab is about to ask for another page (a reload too) or close; not fired for an empty tab, nor when the window closes (that's `windowWillClose`) | `info` plus `urlNext` (undefined when closing), `scrollY` |
+| `pageLoadFailed` | the page `pageWillUnload` said was coming didn't: it couldn't be had, or it was handed to the reader's other browser or the system's PDF viewer. The tab is back on the page it had | `info` (of the page the tab is back on) plus `urlAsked`, `flOpenedOutside`, and `status` and `message` when it couldn't be had |
+| `anchorFollowed` | a link to a place in the page was clicked: the tab's `url` changed, hash and all, and no page was loaded | `{tab, url}` |
 | `tabSwitched` | another tab came to the front (after its `pageShown`) | `{tab, ixTab, tabBefore}` |
 | `tabClosed` | a tab closed | `{tab, ixTab}` |
 | `tabsChanged` | the tab strip was redrawn: opened, closed, moved, chosen, retitled. Often | `{tabs, ixCurrentTab}` |
 | `stylesheetChanged` | the reader chose another stylesheet and it's in | `{name}` |
 | `linkHover` | the mouse moved onto a link, or off (only changes) | the `a` element, or `null` |
+| `windowWillClose` | the window is going: the app is quitting, the window was closed, or the last tab was (off the Mac that closes the app, and no `pageWillUnload` or `tabClosed` comes). The last chance to save; what you send with `bonbon.prefs.set` or `bonbon.invoke` is sent, but nothing here can wait for an answer | `{tabs, ixCurrentTab, tab, scrollY}`, the tab in front and where it's scrolled to |
 | `<slug>.<name>` | your main.js called `context.send (name, data)` | `data` |
 
-`info` is `{tab, url, title, kind, frontMatter, markdown, flShowSource, flCurrent, element}`. `kind` is `"markdown"` for a page; `"empty"` (a new tab, url undefined); `"loading"` (the page hasn't arrived or didn't come); `"viewSource"`; or `"html"`, `"xml"`, `"text"`, `"image"`, `"pdf"`, `"file"`, `"handler"`. `frontMatter` (an object) and `markdown` (the text as the server sent it, front matter included) are only there for `"markdown"`. `flShowSource` true means the Markdown button is on and the element holds the text, not the page. `element` is `.divPage`.
+`info` is `{tab, url, title, kind, frontMatter, markdown, flShowSource, flCurrent, element}`. `kind` is `"markdown"` for a page; `"empty"` (a new tab, url undefined); `"loading"` (the page hasn't arrived or didn't come); `"viewSource"`; or `"html"`, `"xml"`, `"text"`, `"image"`, `"pdf"`, `"file"`, `"handler"`. `frontMatter` (an object) and `markdown` (the text as the server sent it, front matter included) are only there for `"markdown"`. `flShowSource` true means the Markdown button is on and the element holds the text, not the page. `element` is `.divPage` when this tab's page is the one in the window, and undefined when it isn't: for a tab in the background, in `pageLoaded`, and while a tab's next page is on its way. Check it before you read it.
 
-A tab is the shell's own object: `url`, `title`, `frontMatter`, `source`, `kind`, `html`, `pageHistory`, `ixHistory`, `scrollY`, `toc`, `flShowSource`. Read them; change only `scrollY`. Your own values on it (`tab.myslugThing`) last as long as the tab does and aren't saved.
+A tab is the shell's own object: `url`, `title`, `frontMatter`, `source`, `kind`, `html`, `pageHistory`, `ixHistory`, `scrollY`, `toc`, `tocNeighbors` (`{urlPrev, urlNext}` from the site's table of contents, for a page whose front matter names neither; use `bonbon.getNeighbors`), `flShowSource`. Read them; change only `scrollY`. `html` is the page as it's put in the window, before the links are resolved; a `template` element's `innerHTML` will parse it without loading its pictures. Your own values on it (`tab.myslugThing`) last as long as the tab does and aren't saved.
 
 ### Getting around
 
@@ -44,8 +47,12 @@ A tab is the shell's own object: `url`, `title`, `frontMatter`, `source`, `kind`
 * `bonbon.getPageElement ()` -- `.divPage`, the rendered Markdown. `bonbon.getPageColumn ()` -- `.divPageColumn`, which holds `.page` > `.divPageHeader` (the arrows) + `.divPage`. The window is what scrolls (`window.scrollY`); the chrome is fixed at the top, `--chromeHeight` pixels tall (a CSS variable on the root).
 * `bonbon.loadUrl (url, {newTab, background})` -- in the current tab, or a new one, in front unless `background`.
 * `bonbon.followLink (url, {newTab})` -- as a click on a link: an HTML page goes to the reader's other browser. `newTab` opens behind.
+* `bonbon.goBack ()`, `bonbon.goForward ()` (the tab's own history), `bonbon.reload ()`.
+* `bonbon.getNeighbors (tab)` -- `{urlPrev, urlNext}`, whole addresses, either may be undefined: where the arrows above the page go, from the front matter's `urlPrev` and `urlNext` or else the site's table of contents (which is a loop). `bonbon.goNeighbor ("prev" or "next")` goes there, as a click on the arrow; false when there's none.
 * `bonbon.switchToTab (ix)`, `bonbon.closeTab (ix)` (the current one when not given), `bonbon.redrawPage ()`.
-* `bonbon.wireLinks (container)` -- makes the `a` elements in something you drew load in the tab, as the page's do.
+* `bonbon.newTab ()` -- an empty tab in front, as CmdOrCtrl+T; answers the tab. `bonbon.moveTab (ixFrom, ixTo)` -- as a tab dragged along the strip; the current tab stays current; false when there's no such place.
+* `bonbon.updateChromeHeight ()` -- call it after you show, hide or add to the chrome (`.divChrome`): `--chromeHeight` is measured again. The shell sets it on the root element itself, so a rule in your style.css can't.
+* `bonbon.wireLinks (container)` -- makes the `a` elements in something you drew load in the tab, as the page's do. Call it for every link you draw. A link that was missed is still caught: a click on it is followed as a wired link's is, and the app won't let the window itself go to any address (see The window stays put).
 * `bonbon.getConfig ()` (config.json), `bonbon.getStylesheetName ()`, `bonbon.features` (the slugs found).
 
 ### Commands
@@ -66,14 +73,14 @@ An icon in the address bar, left of the Markdown button, class `buttonFeature`, 
 
 	bonbon.addSidebarPanel ({name, title, icon, width, isAvailable: function (tab) {...}, render: function (container, tab) {...}});
 
-The column at the right of the page. One panel shows at a time; the calendar (config.json's `flCalendar`) is one, named `calendar`. `render` fills `container` (a `.divSidebarPanel`, empty, already in the window) each time the current tab is drawn; answer `false` when there's nothing to show for this tab. `isAvailable`, optional, says whether the panel applies at all (your own on/off pref, say). With no panel to show there's no sidebar and the text is centered; with two or more a row of small switches sits above (`icon`, or else `title`), and the reader's choice is remembered. `width` is in pixels, 160 when not given. `bonbon.refreshSidebar ()` draws it again; `bonbon.showSidebarPanel (name)` chooses yours.
+The column at the right of the page. One panel shows at a time; the calendar (config.json's `flCalendar`) is one, named `calendar`. `render` fills `container` (a `.divSidebarPanel`, empty, already in the window) each time the current tab is drawn; answer `false` when there's nothing to show for this tab. It's called when the page is in `.divPage` with its links and pictures resolved against the page's address, its headings given their link icons and its pictures captioned, so a panel can read the page (an outline of its headings, say); `pageShown` comes a little later. `bonbon.refreshSidebar ()` can call it at other times, when `bonbon.getPageInfo (tab).element` may be undefined. `isAvailable`, optional, says whether the panel applies at all (your own on/off pref, say). With no panel to show there's no sidebar and the text is centered; with two or more a row of small switches sits above (`icon`, or else `title`), and the reader's choice is remembered. `width` is in pixels, 160 when not given. `bonbon.refreshSidebar ()` draws it again; `bonbon.showSidebarPanel (name)` chooses yours.
 
 ### Prefs
 
 Kept by the app in `prefs.json` in the data folder, `{prefs: {...}, sites: {origin: {...}}}`; not in localStorage. The values are in memory in the window, so reading is immediate.
 
 * `bonbon.prefs.get (key, default)` -- when no default is given, the one the key was registered with in `addPreference`.
-* `bonbon.prefs.set (key, value)` -- a promise, resolved when it's saved. `undefined` removes it. Any JSON value.
+* `bonbon.prefs.set (key, value)` -- a promise, resolved when it's saved. `undefined` removes it. Any JSON value. A key is a string that isn't empty and isn't `__proto__`, `constructor` or `prototype`; the promise is rejected for one that is, and the app refuses it too.
 * `bonbon.prefs.getForSite (url, key, default)`, `bonbon.prefs.setForSite (url, key, value)` -- kept per site, by the address's origin.
 * `bonbon.prefs.onChange (function (key, value, site) {...})` -- every change, from anywhere; `site` is the origin for a per-site pref, otherwise undefined. Apply your prefs here, so the Preferences panel works live.
 
@@ -94,10 +101,20 @@ Preferences... (the app's menu, CmdOrCtrl+comma, and the three-dots menu) shows 
 * `context.handle (name, function (...args) {...})` -- answers `bonbon.invoke ("myslug." + name, ...)`; may return a promise.
 * `context.send (name, data)` -- fires `"myslug." + name` in the shell.
 * `context.readJson (fname, default)`, `context.writeJson (fname, jstruct)` -- a file in `<data folder>/features/<slug>/` (`context.dataFolder`), synchronous; `fname` is a file name, not a path. `context.folder` is the feature's folder in the app.
-* `context.getPref (key, default)`, `context.setPref (key, value)` -- the same prefs; the shell's `onChange` hears a set.
+* `context.getPref (key, default)`, `context.setPref (key, value)` -- the same prefs; the shell's `onChange` hears a set. `setPref` answers false for a key a pref can't have.
+* `context.onPageFetched (function (url, theResult, {flAsItCame}) {...})` -- called with every page the shell asks for, when the answer is in and before the shell has it: `url` is the address asked for, `theResult` what `pageRequests.getPage` gives (below), `flAsItCame` true for View Source. Return nothing to leave the answer alone. Return a result, or a promise for one (an object with `flOk`), to put it in place of the answer: a page kept for reading offline, when `theResult.flOk` is false, is `{flOk: true, url, frontMatter, html, source}`. Features are asked in order, each given the answer so far; one that throws is reported and passed over.
 * `context.pageRequests` -- the app's own fetching, with its Accept header, redirects and caches: `getPage (url, function (theResult) {...})` (`{flOk, url, frontMatter, html, source}` for a page, `{flOk, kind, ...}` otherwise, `{flOk: false, status, message}` when it didn't come), `getToc (url, function (opmltext) {...})`, `httpGet (url, 0, function (err, theResponse) {...}, acceptHeader)` (`theResponse.status`, `.body`, a Buffer), `isMarkdownUrl`, `getUrlStatus`, `getFavicon`. Fetch from here, not from the window.
 
 A main.js that throws at startup is reported in the console and the app runs without it.
+
+## The window stays put
+
+The main window holds the shell and nothing else, and only the shell can ask the app for anything. The app sees to both, in `main.js`:
+
+* A navigation of the window is stopped, whatever started it: a link nobody wired, a script setting `location`, an address dropped on the chrome. When it's an http, https or file address it's handed to the shell and opens as a clicked link does. `window.open` and `target="_blank"` never make a window; the address opens in a tab behind. A frame in the shell can only be the PDF viewer's.
+* Every `mdBrowser` channel, `bonbon.invoke` included, is answered only when the call comes from the shell's own page in the top frame of the main window.
+
+So a feature can't open a page of its own in the window or in a frame, and shouldn't try: draw in the shell, and fetch through `context.pageRequests`.
 
 ## A worked example
 
@@ -106,7 +123,7 @@ A main.js that throws at startup is reported in the console and the app runs wit
 	/*  readingtime -- 12/5/26 by CC -- how long the page takes to read  */
 
 	function readingtimeGetMinutes (theInfo) {
-		if (theInfo.kind !== "markdown") {
+		if ((theInfo.kind !== "markdown") || (theInfo.element === undefined)) { //no element: the page isn't the one in the window
 			return (undefined);
 			}
 		const ctWords = theInfo.element.innerText.split (/\s+/).length;

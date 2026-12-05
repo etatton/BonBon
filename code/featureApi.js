@@ -21,7 +21,8 @@ function startFeatureApi () {
 	var theCommands = [], commandFunctions = {}; //what addCommand was given, in order; name -> fn
 	var timerSendCommands;
 	var theSidebarPanels = [];
-	var thePrefs = {prefs: {}, sites: {}}; //prefs.json, as the app has it; assigned by start
+	var thePrefs = {prefs: Object.create (null), sites: Object.create (null)}; //prefs.json, as the app has it; assigned by start. The tables have no prototype, so a pref named constructor isn't found where it wasn't set
+	var tabDrawn, htmlDrawn; //the tab whose page is in the window, and the page's HTML when it was put there; assigned by pageDrawn
 	var prefListeners = [];
 	var thePreferences = []; //what addPreference was given, in order
 	var divPrefsPanel, flSettingFromPanel = false;
@@ -85,8 +86,24 @@ function startFeatureApi () {
 			markdown: (theKind === "markdown") ? theTab.source : undefined, //the page's text as the server sent it, front matter included
 			flShowSource: theTab.flShowSource && (theTab.source !== undefined), //the Markdown button is on: the element holds the text, not the page
 			flCurrent: theTab === currentTab (),
-			element: divPage
+			element: (isPageDrawn (theTab)) ? divPage : undefined //only when it's this tab's page that's in there
 			});
+		}
+	function isPageDrawn (theTab) {
+
+		/*  The window holds one page, the last one showCurrentTab put
+			there. It isn't always the page of the tab being asked about:
+			a tab in the background has a page that isn't drawn, and when
+			a page arrives for the tab in front (pageLoaded), or is on
+			its way, the window still shows the page before it. A feature
+			that read the element then would be reading the wrong page,
+			and nothing would tell it.  */
+
+		return ((theTab === tabDrawn) && (theTab === currentTab ()) && (theTab.html === htmlDrawn));
+		}
+	function pageDrawn (theTab) { //index.js, in showCurrentTab, when the tab's page has been put in the window
+		tabDrawn = theTab;
+		htmlDrawn = theTab.html;
 		}
 	function pageShown (theTab) { //index.js, at the end of showCurrentTab
 		fire ("pageShown", getPageInfo (theTab));
@@ -104,6 +121,18 @@ function startFeatureApi () {
 			theInfo.scrollY = (theInfo.flCurrent) ? window.scrollY : theTab.scrollY;
 			fire ("pageWillUnload", theInfo);
 			}
+		}
+	function pageLoadFailed (theTab, urlAsked, theResult, flToBrowser) { //index.js, in loadUrl: the page that pageWillUnload said was coming didn't, or it went to the reader's other browser or the system's PDF viewer; the tab is back on what it had
+		const theInfo = getPageInfo (theTab);
+		theInfo.urlAsked = urlAsked;
+		theInfo.flOpenedOutside = flToBrowser === true;
+		theInfo.status = (theResult.flOk) ? undefined : theResult.status;
+		theInfo.message = (theResult.flOk) ? undefined : theResult.message;
+		fire ("pageLoadFailed", theInfo);
+		}
+	function windowWillClose () { //the window is going: the app is quitting, the window was closed, or the last tab was, off the Mac
+		const theTab = (ixCurrentTab >= 0) ? currentTab () : undefined;
+		fire ("windowWillClose", {tabs, ixCurrentTab, tab: theTab, scrollY: window.scrollY});
 		}
 	function linkHovered (theLink) { //index.js, as the mouse moves; features hear only the changes
 		if (theLink !== theLinkHovered) {
@@ -392,7 +421,7 @@ function startFeatureApi () {
 			}
 		else {
 			if (thePrefs.sites [theSite] === undefined) {
-				thePrefs.sites [theSite] = {};
+				thePrefs.sites [theSite] = Object.create (null);
 				}
 			if (theValue === undefined) {
 				delete thePrefs.sites [theSite] [theKey];
@@ -413,7 +442,13 @@ function startFeatureApi () {
 			fillPreferences ();
 			}
 		}
+	function isPrefKey (theKey) { //the app refuses the same ones, see setPref in featureLoader.js
+		return ((typeof theKey === "string") && (theKey.length > 0) && (["__proto__", "constructor", "prototype"].indexOf (theKey) === -1));
+		}
 	function setPref (theKey, theValue) { //a promise, resolved when the app has saved it
+		if (!isPrefKey (theKey)) {
+			return (Promise.reject (new Error ("A pref can't be named " + theKey + ".")));
+			}
 		prefChanged (theKey, theValue, undefined);
 		if (configKeysInPrefs.indexOf (theKey) !== -1) {
 			return ((window.mdBrowser.setConfigValue === undefined) ? Promise.resolve () : window.mdBrowser.setConfigValue (theKey, theValue));
@@ -428,6 +463,9 @@ function startFeatureApi () {
 		const theSite = getSiteKey (theUrl);
 		if (theSite === undefined) {
 			return (Promise.reject (new Error ("Can't keep a pref for " + theUrl + " because it isn't an address.")));
+			}
+		if (!isPrefKey (theKey)) {
+			return (Promise.reject (new Error ("A pref can't be named " + theKey + ".")));
 			}
 		prefChanged (theKey, theValue, theUrl);
 		return ((window.mdBrowser.setPref === undefined) ? Promise.resolve () : window.mdBrowser.setPref (theKey, theValue, theSite));
@@ -635,7 +673,97 @@ function startFeatureApi () {
 		followLink (currentTab (), theUrl, (theOptions !== undefined) && (theOptions.newTab === true));
 		}
 
+	function getNeighbors (theTab) { //{urlPrev, urlNext}, whole addresses: the pages the arrows above the page go to, from the page's front matter or else the site's table of contents; either can be undefined
+		if (theTab === undefined) {
+			theTab = currentTab ();
+			}
+		const theFrontMatter = (theTab.frontMatter === undefined) ? {} : theTab.frontMatter;
+		var theNeighbors = {urlPrev: theFrontMatter.urlPrev, urlNext: theFrontMatter.urlNext}; //as fillPageHeader in index.js chooses them
+		if ((theNeighbors.urlPrev === undefined) && (theNeighbors.urlNext === undefined) && (theTab.tocNeighbors !== undefined)) {
+			theNeighbors = theTab.tocNeighbors;
+			}
+		function getWholeUrl (theUrl) {
+			if (theUrl === undefined) {
+				return (undefined);
+				}
+			try {
+				return (new URL (theUrl, theTab.url).href);
+				}
+			catch (err) {
+				return (theUrl);
+				}
+			}
+		return ({urlPrev: getWholeUrl (theNeighbors.urlPrev), urlNext: getWholeUrl (theNeighbors.urlNext)});
+		}
+	function goNeighbor (theDirection) { //"prev" or "next": as a click on that arrow; false when the page has no neighbor there
+		const theTab = currentTab ();
+		if (theTab.url === undefined) {
+			return (false);
+			}
+		const theNeighbors = getNeighbors (theTab);
+		const theUrl = (theDirection === "prev") ? theNeighbors.urlPrev : theNeighbors.urlNext;
+		if (theUrl === undefined) {
+			return (false);
+			}
+		followLink (theTab, theUrl, false);
+		return (true);
+		}
+	function apiMoveTab (ixFrom, ixTo) { //as a tab dragged along the strip; false when there's no such place
+		if (!Number.isInteger (ixFrom) || !Number.isInteger (ixTo) || (ixFrom < 0) || (ixFrom >= tabs.length) || (ixTo < 0) || (ixTo >= tabs.length)) {
+			return (false);
+			}
+		if (ixFrom !== ixTo) {
+			moveTab (ixFrom, ixTo);
+			}
+		return (true);
+		}
+
+	function catchUnwiredLinks () {
+
+		/*  A link in the shell is supposed to be wired, wireLinks in
+			index.js, so a click on it loads its page in the tab. One
+			that isn't, a link a feature drew in a panel and forgot to
+			pass to bonbon.wireLinks, would send the whole window to its
+			address. The app stops that, see NO NAVIGATION in main.js;
+			this is so it never gets that far, and the link does what
+			the reader meant. The click is seen here on its way down,
+			and a function is put on the link that runs after the
+			link's own: if nothing has taken the click by then, it's
+			followed as a wired link is, a cmd-click in a new tab
+			behind. The Download link on a file's page is left alone,
+			its click is the browser's, and so is a link that goes
+			nowhere, to a place in the shell itself.  */
+
+		document.addEventListener ("click", function (event) {
+			const theLink = ((event.target === null) || (event.target.closest === undefined)) ? null : event.target.closest ("a[href]");
+			if (theLink === null) {
+				return;
+				}
+			theLink.addEventListener ("click", function (event) {
+				const theUrl = theLink.href;
+				if (event.defaultPrevented || theLink.classList.contains ("aPageDownload")) {
+					return;
+					}
+				if (!/^(https?|file):/i.test (theUrl) || (urlWithoutHash (theUrl) === urlWithoutHash (window.location.href))) {
+					return;
+					}
+				event.preventDefault ();
+				followLink (currentTab (), theUrl, event.metaKey);
+				}, {once: true});
+			}, true);
+		}
+
 	//startup
+
+	function copyTable (theTable) { //a table of prefs as the app sent it, without a prototype
+		const theCopy = Object.create (null);
+		if ((typeof theTable === "object") && (theTable !== null)) {
+			Object.keys (theTable).forEach (function (x) {
+				theCopy [x] = theTable [x];
+				});
+			}
+		return (theCopy);
+		}
 
 	function loadFeature (theFeature) { //a promise, settled when the feature's renderer.js has run; its stylesheet is linked on the way
 		return (new Promise (function (resolve) {
@@ -682,8 +810,13 @@ function startFeatureApi () {
 				hidePreferences ();
 				}
 			});
+		catchUnwiredLinks ();
+		window.addEventListener ("beforeunload", windowWillClose); //the shell never goes to another page, see NO NAVIGATION in main.js, so this is the window closing
 		return (window.mdBrowser.getPrefs ().then (function (jstruct) {
-			thePrefs = jstruct;
+			thePrefs = {prefs: copyTable (jstruct.prefs), sites: copyTable (jstruct.sites)};
+			Object.keys (thePrefs.sites).forEach (function (theSite) {
+				thePrefs.sites [theSite] = copyTable (thePrefs.sites [theSite]);
+				});
 			return (window.mdBrowser.getFeatures ());
 			}).then (function (theFeatures) {
 				api.features = theFeatures.map (function (theFeature) {
@@ -719,7 +852,7 @@ function startFeatureApi () {
 		getTabs: function () { //the shell's own list, in the order of the tab strip; look, don't reorder
 			return (tabs);
 			},
-		getPageInfo,
+		getPageInfo, getNeighbors,
 		getPageElement: function () { //.divPage, what came from the Markdown; it's filled again each time a page is shown
 			return (divPage);
 			},
@@ -734,6 +867,21 @@ function startFeatureApi () {
 			},
 		loadUrl: apiLoadUrl,
 		followLink: apiFollowLink,
+		goBack: function () { //the tab's own history, as the arrows in the address bar
+			goBack ();
+			},
+		goForward: function () {
+			goForward ();
+			},
+		goNeighbor,
+		reload: function () {
+			reload ();
+			},
+		newTab: function () { //an empty tab, in front, as Cmd-T; answers it
+			openNewTab ();
+			return (currentTab ());
+			},
+		moveTab: apiMoveTab,
 		switchToTab: function (ix) {
 			switchToTab (ix);
 			},
@@ -743,13 +891,16 @@ function startFeatureApi () {
 		redrawPage: function () { //the current tab's page, put in the window again; pageShown fires
 			showCurrentTab ();
 			},
+		updateChromeHeight: function () { //after a feature shows, hides or adds to the chrome: --chromeHeight is measured again, and the page starts under it
+			setPageTop ();
+			},
 		wireLinks: function (theContainer) { //the links in something a feature drew load in the tab, as the page's do
 			wireLinks (theContainer);
 			},
 		invoke: function (theChannel, ...theArgs) { //the feature's own main.js: "slug.name", what context.handle (name) registered
 			return (window.mdBrowser.featureInvoke (theChannel, ...theArgs));
 			},
-		start, pageShown, pageLoaded, pageWillUnload, linkHovered, drawSidebar, handleAppCommand //for index.js, not for features
+		start, pageDrawn, pageShown, pageLoaded, pageLoadFailed, pageWillUnload, linkHovered, drawSidebar, handleAppCommand //for index.js, not for features
 		};
 	return (api);
 	}

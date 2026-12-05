@@ -34,7 +34,8 @@ var options; //assigned by init: {app, config, pageRequests, getMainWindow, buil
 var theFeatures = []; //[{slug, folder, urlRenderer, urlStyle, pathMain}], sorted by slug
 var theHandlers = {}; //"slug.name" -> the function a feature's main.js registered with context.handle
 var theCommands = []; //what the shell's features registered with addCommand: [{name, label, accelerator, menu, type, checked, enabled}]
-var thePrefs = {prefs: {}, sites: {}}; //prefs.json: the reader's preferences, and the ones kept per site, by origin
+var thePrefs = {prefs: Object.create (null), sites: Object.create (null)}; //prefs.json: the reader's preferences, and the ones kept per site, by origin. The tables have no prototype, see setPref
+var pageCallbacks = []; //what the features asked to be called with each page the shell asks for, see pageFetched
 var windowCallbacks = []; //what the features asked to be called with the window, when there is one
 
 function isSlug (theName) { //a feature's name: lower case letters, digits and dashes, a letter first. A folder named any other way isn't a feature, so _notes or .git can sit in the folder
@@ -111,26 +112,63 @@ function writeJsonFile (thePath, jstruct) {
 function getPrefsFilePath () {
 	return (pathTool.join (options.app.getPath ("userData"), fnamePrefs));
 	}
-function readPrefs () {
-	const jstruct = readJsonFile (getPrefsFilePath (), undefined);
-	thePrefs = {prefs: {}, sites: {}};
-	if ((jstruct !== undefined) && (jstruct !== null)) {
-		if ((typeof jstruct.prefs === "object") && (jstruct.prefs !== null)) {
-			thePrefs.prefs = jstruct.prefs;
-			}
-		if ((typeof jstruct.sites === "object") && (jstruct.sites !== null)) {
-			thePrefs.sites = jstruct.sites;
-			}
+function isPrefName (theName) { //a pref's key: a string, and not one of the names every object answers to
+	return ((typeof theName === "string") && (theName.length > 0) && (["__proto__", "constructor", "prototype"].indexOf (theName) === -1));
+	}
+function isSiteName (theSite) { //what the shell keeps a site's prefs under: an address's origin, https://example.com, or file:// for the reader's own files; see getSiteKey in featureApi.js
+	if (typeof theSite !== "string") {
+		return (false);
+		}
+	try {
+		const theUrl = new URL (theSite);
+		return ((theSite === theUrl.origin) || (theSite === theUrl.protocol + "//"));
+		}
+	catch (err) {
+		return (false);
 		}
 	}
-function setPref (theKey, theValue, theSite) { //theSite: the site's origin, for a pref kept per site; undefined for the reader's own. A value of undefined takes the pref out
-	if (typeof theKey !== "string") {
-		return;
+function copyTable (theTable, isName) { //a table from prefs.json with no prototype, holding only what's named as it should be
+	const theCopy = Object.create (null);
+	if ((typeof theTable === "object") && (theTable !== null) && !Array.isArray (theTable)) {
+		Object.keys (theTable).forEach (function (x) {
+			if (isName (x)) {
+				theCopy [x] = theTable [x];
+				}
+			});
+		}
+	return (theCopy);
+	}
+function readPrefs () {
+	const jstruct = readJsonFile (getPrefsFilePath (), undefined);
+	thePrefs = {prefs: Object.create (null), sites: Object.create (null)};
+	if ((typeof jstruct === "object") && (jstruct !== null)) {
+		thePrefs.prefs = copyTable (jstruct.prefs, isPrefName);
+		thePrefs.sites = copyTable (jstruct.sites, isSiteName);
+		Object.keys (thePrefs.sites).forEach (function (theSite) {
+			thePrefs.sites [theSite] = copyTable (thePrefs.sites [theSite], isPrefName);
+			});
+		}
+	}
+function setPref (theKey, theValue, theSite) { //theSite: the site's origin, for a pref kept per site; undefined for the reader's own. A value of undefined takes the pref out. Answers false when it's refused
+
+	/*  12/5/26 by CC -- NO PROTOTYPES. The key and the site come from
+		the window, and they name places in tables. In an ordinary object
+		the name __proto__ is the object every object inherits from, so a
+		site of that name made the table to write in Object.prototype
+		itself, and a pref set there turned up on every object in the app
+		(a reviewer did it: setPref ("x", 42, "__proto__")). So the
+		tables are made without a prototype, there's nothing to reach
+		through them, and the three names are refused anyway, as is a
+		site that isn't an origin.  */
+
+	if (!isPrefName (theKey) || ((theSite !== undefined) && (theSite !== null) && !isSiteName (theSite))) {
+		console.log ("setPref: can't set " + String (theKey) + ((typeof theSite === "string") ? " for " + theSite : "") + ", it isn't a name a pref can have.");
+		return (false);
 		}
 	var theTable = thePrefs.prefs;
 	if (typeof theSite === "string") {
 		if (thePrefs.sites [theSite] === undefined) {
-			thePrefs.sites [theSite] = {};
+			thePrefs.sites [theSite] = Object.create (null);
 			}
 		theTable = thePrefs.sites [theSite];
 		}
@@ -143,7 +181,7 @@ function setPref (theKey, theValue, theSite) { //theSite: the site's origin, for
 	else {
 		theTable [theKey] = theValue;
 		}
-	writeJsonFile (getPrefsFilePath (), thePrefs);
+	return (writeJsonFile (getPrefsFilePath (), thePrefs));
 	}
 
 function setConfigValue (theKey, theValue) { //one of the values in config.json the Preferences panel shows: changed for this run, and in the file in the data folder, where everything else stays as the reader has it
@@ -192,9 +230,15 @@ function getFeatureContext (theFeature) { //what a feature's main.js is called w
 		getPref: function (theKey, theDefault) {
 			return ((thePrefs.prefs [theKey] === undefined) ? theDefault : thePrefs.prefs [theKey]);
 			},
-		setPref: function (theKey, theValue) { //the shell is told, so prefs.onChange fires there
-			setPref (theKey, theValue);
+		setPref: function (theKey, theValue) { //the shell is told, so prefs.onChange fires there; false when the key is one a pref can't have
+			if (setPref (theKey, theValue) === false) {
+				return (false);
+				}
 			options.sendCommand ("prefChanged", {key: theKey, value: theValue});
+			return (true);
+			},
+		onPageFetched: function (theFunction) { //theFunction (theUrl, theResult, {flAsItCame}) is called with every page the shell asks for, when the answer is in; see pageFetched
+			pageCallbacks.push ({slug: theFeature.slug, fn: theFunction});
 			},
 		onWindowCreated: function (theFunction) { //main.js runs before there's a window; theFunction (theWindow) is called when there is
 			windowCallbacks.push (theFunction);
@@ -219,6 +263,45 @@ function startFeatures () { //run each feature's main.js; one that throws is rep
 				}
 			}
 		});
+	}
+
+function pageFetched (theUrl, theResult, flAsItCame, callback) { //main.js, when pageRequests has answered for a page the shell asked for; callback (theResult), the answer the shell gets
+
+	/*  A feature's main.js sees every page as it arrives, and can put
+		another answer in its place: context.onPageFetched. A feature
+		that keeps pages for reading offline saves the ones that came
+		(flOk true) and answers with its copy for one that didn't (flOk
+		false). Each function is called in turn with the address asked
+		for and the answer so far. What it returns, or what the promise
+		it returns resolves to, is the new answer when it's an object
+		with flOk; anything else leaves the answer as it was. One that
+		throws is reported and passed over.  */
+
+	var ix = 0;
+	function doNext () {
+		if (ix >= pageCallbacks.length) {
+			callback (theResult);
+			return;
+			}
+		const theCallback = pageCallbacks [ix++];
+		function gotAnswer (theAnswer) {
+			if ((typeof theAnswer === "object") && (theAnswer !== null) && (typeof theAnswer.flOk === "boolean")) {
+				theResult = theAnswer;
+				}
+			doNext ();
+			}
+		function failed (err) {
+			console.log ("The " + theCallback.slug + " feature's onPageFetched function failed: " + ((err && err.message) ? err.message : err));
+			doNext ();
+			}
+		try {
+			Promise.resolve (theCallback.fn (theUrl, theResult, {flAsItCame})).then (gotAnswer, failed);
+			}
+		catch (err) {
+			failed (err);
+			}
+		}
+	doNext ();
 	}
 
 function windowCreated (theWindow) {
@@ -311,7 +394,7 @@ ipcMain.handle ("mdBrowser.getPrefs", function (event) {
 	});
 
 ipcMain.handle ("mdBrowser.setPref", function (event, theKey, theValue, theSite) {
-	setPref (theKey, theValue, theSite);
+	return (setPref (theKey, theValue, (theSite === null) ? undefined : theSite)); //false when the key or the site isn't one a pref can have
 	});
 
 ipcMain.handle ("mdBrowser.setConfigValue", function (event, theKey, theValue) {
@@ -332,3 +415,4 @@ ipcMain.handle ("mdBrowser.featureInvoke", function (event, theChannel, ...theAr
 exports.init = init;
 exports.addToMenu = addToMenu;
 exports.windowCreated = windowCreated;
+exports.pageFetched = pageFetched;
