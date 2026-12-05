@@ -143,7 +143,7 @@ harness.runTest ("style-knobs", async function () {
 		const widthPanelPlain = thePanelState.widthPanel;
 		const theCentering = await harness.evaluate (theApp, function () { //the shell places the panel after the controls are in it, so it's centered under the A at its final width
 			const rectPanel = document.querySelector (".divStylesheetsPanel").getBoundingClientRect (), rectButton = document.querySelector (".buttonStylesheets").getBoundingClientRect ();
-			return ({offBy: Math.abs ((rectPanel.left + rectPanel.width / 2) - (rectButton.left + rectButton.width / 2)), flAtEdge: (window.innerWidth - rectPanel.right) <= 13});
+			return ({offBy: Math.abs ((rectPanel.left + rectPanel.width / 2) - (rectButton.left + rectButton.width / 2)), flAtEdge: (document.querySelector (".divStylesheetsPanel").offsetParent.getBoundingClientRect ().right - rectPanel.right) <= 13}); //12/5/26 by CC -- it was the window's width, which has the scroll bar in it; the shell keeps the panel 12 px from the chrome's edge, and the feeds' two buttons moved the A near enough to it for that to matter
 			});
 		harness.assert ((theCentering.offBy <= 2) || theCentering.flAtEdge, "the panel should be centered under the A, or against the window's edge: " + JSON.stringify (theCentering));
 		const boxPanel = await theApp.page.locator (".divStylesheetsPanel").boundingBox (), boxKnobs = await theApp.page.locator (".divStyleKnobs").boundingBox ();
