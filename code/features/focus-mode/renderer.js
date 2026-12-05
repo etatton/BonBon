@@ -117,12 +117,17 @@ bonbon.on ("pageShown", function (info) { //12/5/26 by CC
 		}
 	});
 
-document.addEventListener ("keydown", function (event) {
+var focusModeFlPanelAtEscape = false; //12/5/26 by CC -- one of the shell's panels was up when the Escape key went down; by the time the key gets to us the panel's own listener has closed it
+window.addEventListener ("keydown", function (event) {
+	if (event.key === "Escape") {
+		focusModeFlPanelAtEscape = document.querySelector (".divStylesheetsPanel.showing, .divMoreMenu.showing, .divPrefsPanel") !== null;
+		}
+	}, true);
+window.addEventListener ("keydown", function (event) { //12/5/26 by CC -- on the window, not the document, so it's heard after every other feature has had the key: an Escape that closed the library, stopped the reading aloud or put a link's preview away was leaving focus mode too, two things for one key. Whoever uses an Escape calls preventDefault, see isPanelOpen in featureApi.js. (It doesn't ask isPanelOpen itself: the find bar open with the focus in the page is a panel, and Escape there has nothing else to do but leave)
 	if ((event.key === "Escape") && focusModeIsOn () && !event.defaultPrevented) {
 		const theTarget = event.target;
 		const flInField = (theTarget.tagName === "INPUT") || (theTarget.tagName === "TEXTAREA") || (theTarget.isContentEditable === true);
-		const flPanelOpen = document.querySelector (".divStylesheetsPanel.showing, .divMoreMenu.showing, .divPrefsPanel") !== null;
-		if (!flInField && !flPanelOpen) { //Escape in the find bar or a panel closes that first
+		if (!flInField && !focusModeFlPanelAtEscape) { //Escape in the find bar or a panel closes that first
 			bonbon.prefs.set ("focus-mode.flOn", false);
 			}
 		}

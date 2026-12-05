@@ -346,7 +346,7 @@ feedsBadge = document.createElement ("span");
 feedsBadge.className = "feedsBadge";
 feedsButtonRiver.appendChild (feedsBadge);
 
-bonbon.addCommand ({name: "feeds.river", label: "River of News", accelerator: "CmdOrCtrl+Shift+N", menu: "View", flMoreMenu: true, fn: feedsShowRiver});
+bonbon.addCommand ({name: "feeds.river", label: "River of News", accelerator: "CmdOrCtrl+Shift+N", menu: "View", fn: feedsShowRiver}); //12/5/26 by CC -- not in the three-dots menu any more: that menu is for the commands with no button in the chrome (Dave, 10/19/26), and the river has one, right beside it
 bonbon.addCommand ({name: "feeds.subscribeHere", label: "Subscribe to This Page's Feed", menu: "Feeds", enabled: false, fn: feedsToggleSubscription});
 bonbon.addCommand ({name: "feeds.subscribeTo", label: "Subscribe to a Feed...", menu: "Feeds", fn: feedsSubscribeCommand});
 bonbon.addCommand ({name: "feeds.check", label: "Check for New Posts", menu: "Feeds", fn: feedsCheckNow});

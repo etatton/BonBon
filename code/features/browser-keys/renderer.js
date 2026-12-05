@@ -155,8 +155,9 @@ bonbon.addCommand ({name: "browserKeys.openLocation", label: "Open Location...",
 bonbon.addCommand ({name: "browserKeys.print", label: "Print...", accelerator: "CmdOrCtrl+P", menu: "File", enabled: false, fn: browserKeysPrint});
 bonbon.addCommand ({name: "browserKeys.savePdf", label: "Save as PDF...", menu: "File", enabled: false, fn: browserKeysSavePdf});
 
-bonbon.addCommand ({name: "browserKeys.nextTab", label: "Next Tab", accelerator: "CmdOrCtrl+Alt+Right", menu: "Tab", fn: function () {browserKeysStepTab (1);}});
-bonbon.addCommand ({name: "browserKeys.previousTab", label: "Previous Tab", accelerator: "CmdOrCtrl+Alt+Left", menu: "Tab", fn: function () {browserKeysStepTab (-1);}});
+const browserKeysFlMac = navigator.platform.startsWith ("Mac"); //12/5/26 by CC -- the keys for the next and previous tab are the system's browsers' own: Cmd-Option-arrow on the Mac, Ctrl+PageDown and Ctrl+PageUp everywhere else. They were Ctrl+Alt+arrow off the Mac too, which belongs to the system there: it changes workspaces on a Linux desktop (the window manager takes it and the app never hears it) and turned the screen on its side under Windows' older display drivers
+bonbon.addCommand ({name: "browserKeys.nextTab", label: "Next Tab", accelerator: (browserKeysFlMac) ? "Cmd+Alt+Right" : "Ctrl+PageDown", menu: "Tab", fn: function () {browserKeysStepTab (1);}});
+bonbon.addCommand ({name: "browserKeys.previousTab", label: "Previous Tab", accelerator: (browserKeysFlMac) ? "Cmd+Alt+Left" : "Ctrl+PageUp", menu: "Tab", fn: function () {browserKeysStepTab (-1);}});
 bonbon.addCommand ({name: "browserKeys.reopenTab", label: "Reopen Closed Tab", accelerator: "CmdOrCtrl+Shift+T", menu: "Tab", enabled: false, fn: browserKeysReopenTab});
 bonbon.addCommand ({name: "browserKeys.lastTab", label: "Select Last Tab", accelerator: "CmdOrCtrl+9", menu: "Tab", fn: browserKeysSelectLastTab});
 

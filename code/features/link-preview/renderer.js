@@ -543,6 +543,9 @@ bonbon.on ("startup", function () {
 	document.addEventListener ("mousedown", linkPreviewDismiss, true); //a click anywhere, on the link too
 	document.addEventListener ("keydown", function (event) {
 		if (event.key === "Escape") {
+			if (linkPreviewCard !== undefined) { //12/5/26 by CC -- the Escape put a card away, so it's used: in focus mode it doesn't leave too, see isPanelOpen in featureApi.js
+				event.preventDefault ();
+				}
 			linkPreviewDismiss ();
 			}
 		}, true);

@@ -974,6 +974,7 @@ bonbon.on ("startup", function () {
 	const thePageElement = bonbon.getPageElement ();
 	highlightsPopover = document.createElement ("div");
 	highlightsPopover.className = "divHighlightsPopover";
+	highlightsPopover.dataset.bonbonPanel = "highlights"; //12/5/26 by CC -- while the box is showing the arrow keys don't turn the page under it, see isPanelOpen in featureApi.js
 	highlightsPopover.addEventListener ("mousedown", function (event) {
 		event.stopPropagation ();
 		if (event.target.tagName !== "TEXTAREA") { //a click on a button doesn't take the selection away
@@ -1009,6 +1010,7 @@ bonbon.on ("startup", function () {
 	document.addEventListener ("keydown", function (event) {
 		if ((event.key === "Escape") && (highlightsPopoverState !== undefined)) {
 			highlightsHidePopover ();
+			event.preventDefault (); //12/5/26 by CC -- the Escape is used, see isPanelOpen in featureApi.js
 			}
 		});
 	window.addEventListener ("scroll", highlightsPlacePopover, {passive: true});

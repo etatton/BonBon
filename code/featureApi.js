@@ -570,15 +570,27 @@ function startFeatureApi () {
 		theInput.id = "idPref-" + thePreference.key.replace (/[^A-Za-z0-9_-]/g, "-");
 		return (theControl);
 		}
-	function fillPreferences () { //the registered preferences, by section, in the order the sections first appeared
+	const prefsSectionOrder = [ //12/5/26 by CC -- the order the Preferences panel is read in. The features register in the order of their folders' names, which put Pages that link here second and Text size last; with every section there the panel reads better from how the page looks, to reading it, to what's kept, to the rest. A section that isn't named here comes after these, in the order it was registered
+		"General",
+		"Text size", "Stylesheet", "Sites", //how the page looks
+		"Reading position", "Paging", "Outline", "Focus mode", "Read aloud", "Link previews", "Highlights", //reading it
+		"Pages that link here", "Feeds", "Library", //what's found and kept
+		"Editor", "Tabs and printing", "Privacy"
+		];
+	function fillPreferences () { //the registered preferences, by section: the sections in prefsSectionOrder first, then the rest in the order they first appeared
 		const divPrefsBody = divPrefsPanel.querySelector (".divPrefsBody");
-		const theSections = [];
+		var theSections = [];
 		thePreferences.forEach (function (thePreference) {
 			const theSection = (thePreference.section === undefined) ? "General" : thePreference.section;
 			if (theSections.indexOf (theSection) === -1) {
 				theSections.push (theSection);
 				}
 			});
+		theSections = prefsSectionOrder.filter (function (theSection) { //12/5/26 by CC
+			return (theSections.indexOf (theSection) !== -1);
+			}).concat (theSections.filter (function (theSection) {
+				return (prefsSectionOrder.indexOf (theSection) === -1);
+				}));
 		divPrefsBody.innerHTML = "";
 		theSections.forEach (function (theSection) {
 			const divPrefsSection = document.createElement ("div");
@@ -633,6 +645,7 @@ function startFeatureApi () {
 		if (divPrefsPanel !== undefined) {
 			return;
 			}
+		document.querySelector (".divMoreMenu").classList.remove ("showing"); //12/5/26 by CC -- asked for from the menu bar while the three-dots menu was open: the menu doesn't stay open under the panel
 		divPrefsPanel = document.createElement ("div");
 		divPrefsPanel.className = "divPrefsPanel";
 		const divPrefsBox = document.createElement ("div");
@@ -997,6 +1010,7 @@ function startFeatureApi () {
 		document.addEventListener ("keydown", function (event) {
 			if ((event.key === "Escape") && (divPrefsPanel !== undefined)) {
 				hidePreferences ();
+				event.preventDefault (); //12/5/26 by CC -- the Escape is used, see isPanelOpen
 				}
 			});
 		catchUnwiredLinks ();
@@ -1014,6 +1028,32 @@ function startFeatureApi () {
 					});
 				return (Promise.all (theFeatures.map (loadFeature)));
 				}));
+		}
+
+	function isPanelOpen () { //12/5/26 by CC -- is something up that the keys belong to, and not the page under it?
+
+		/*  With every feature on there are a dozen things that can be
+			over the page: the shell's find bar, menus and Preferences,
+			and the features' own panels, palettes and questions. A
+			feature that listens for a key on the whole window (the
+			arrow keys that turn the page, say) has to leave it alone
+			while one is up, and can't know every other feature's class
+			names. So: a feature gives what it draws over the page the
+			attribute data-bonbon-panel, and asks here.
+
+			The Escape key has a rule to go with it. Whoever uses an
+			Escape, to close a panel or stop something, calls
+			event.preventDefault (); a listener that would do something
+			bigger with it (leave focus mode) listens on the window, so
+			it hears the key last, and passes over one that's been used.
+			One Escape, one thing.  */
+
+		if (document.querySelector (".divFindBar.showing, .divSearchBar.showing, .divStylesheetsPanel.showing, .divMoreMenu.showing, .divTypeahead.showing, .divPrefsPanel, .modal.in") !== null) { //the shell's own
+			return (true);
+			}
+		return (Array.from (document.querySelectorAll ("[data-bonbon-panel]")).some (function (theElement) { //a feature's, when it's in the window and not display: none
+			return (theElement.getClientRects ().length > 0);
+			}));
 		}
 
 	addPreference ({section: "General", key: "flBookmarksBar", label: "Show the bookmarks bar", description: "The row of bookmarks under the address bar.", type: "checkbox"});
@@ -1036,6 +1076,7 @@ function startFeatureApi () {
 				}
 			},
 		addPreference, showPreferences, hidePreferences,
+		isPanelOpen, //12/5/26 by CC
 		currentTab: function () {
 			return (currentTab ());
 			},

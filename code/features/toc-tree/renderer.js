@@ -657,7 +657,7 @@ bonbon.addPreference ({section: "General", key: tocTreeKeyOn, label: "Show the s
 bonbon.addSidebarPanel ({
 	name: "toc-tree",
 	title: "Contents",
-	icon: "fas fa-list-ul",
+	icon: "fas fa-sitemap", //12/5/26 by CC -- it was fa-list-ul, the Outline's icon: with both panels on the switches over the sidebar were two of the same picture. A tree for the site, a list for the page
 	width: 230,
 	isAvailable: function (theTab) {
 		return ((bonbon.prefs.get (tocTreeKeyOn) === true) && (theTab !== undefined) && (theTab.toc !== undefined));

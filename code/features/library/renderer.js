@@ -186,6 +186,7 @@ function libraryAnswerConfirm (flYes) {
 function libraryConfirm (theText, labelOk, theCallback) { //theCallback is called only when the reader says yes
 	libraryHideConfirm ();
 	libraryConfirmBox = libraryElement ("div", "divLibraryConfirm");
+	libraryConfirmBox.dataset.bonbonPanel = "library"; //12/5/26 by CC
 	const divBox = libraryElement ("div", "divLibraryConfirmBox");
 	divBox.appendChild (libraryElement ("div", "divLibraryConfirmText", theText));
 	const divButtons = libraryElement ("div", "divLibraryConfirmButtons");
@@ -445,6 +446,7 @@ function libraryShowPanel () {
 		}
 	libraryFilterText = "";
 	libraryPanel = libraryElement ("div", "divLibraryPanel");
+	libraryPanel.dataset.bonbonPanel = "library"; //12/5/26 by CC -- the keys are the panel's while it's up, see isPanelOpen in featureApi.js
 	const divBox = libraryElement ("div", "divLibraryBox");
 	const divHeader = libraryElement ("div", "divLibraryHeader");
 	divHeader.appendChild (libraryElement ("div", "divLibraryTitle", "Library"));
@@ -534,9 +536,11 @@ document.addEventListener ("keydown", function (event) {
 	if (event.key === "Escape") {
 		if (libraryConfirmBox !== undefined) {
 			libraryAnswerConfirm (false);
+			event.preventDefault (); //12/5/26 by CC -- the Escape is used, see isPanelOpen in featureApi.js
 			}
 		else if (libraryPanel !== undefined) {
 			libraryHidePanel ();
+			event.preventDefault ();
 			}
 		}
 	else if ((event.key === "Enter") && (libraryConfirmBox !== undefined)) {

@@ -22,6 +22,8 @@ From the `code` folder, after `npm install`:
 
 * `featureHooks.js` -- what a review of the feature system found, kept fixed: the main window can't be taken to another address (a link a feature didn't wire, `window.open`, a script setting `location`), a pref or a site can't be named `__proto__`, `pageLoaded` doesn't offer the page element while the window holds the page before, a sidebar panel is drawn when the page's links are whole; and the hooks added then: `context.onPageFetched`, `goBack`, `goForward`, `getNeighbors`, `goNeighbor`, `newTab`, `moveTab`, `updateChromeHeight`, and the events `anchorFollowed`, `pageLoadFailed` and `windowWillClose`.
 
+* `allFeatures.js` -- what only shows with every feature on at once, kept fixed after the whole-app pass of 12/5/26: what the app asks the network for at startup with nobody asking; no key on two commands, none on a key of the text's or the system's; the menus in groups and the three-dots menu short; the address bar in one row with room for the address at 1000 and 700 pixels wide; five sidebar panels with five different switches; Preferences with every section, in order, scrolling; a row of the Outline landing its heading under the chrome at 150%, and the reading position kept there; one Escape doing one thing in focus mode; the arrow keys not turning the page behind a panel or the editor; a highlight, the find bar's marks and the block being read aloud all painted at once; Cmd-S in the editor; and no listeners or elements left behind by fifty page loads.
+
 `all.js` isn't a test: it runs every other `.js` file here but `harness.js`, each in its own process, and counts the failures. A new test is a new file; nothing lists them.
 
 ## Writing a feature test

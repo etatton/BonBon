@@ -20,11 +20,8 @@ function pagingIsEditable (theElement) { //focus is somewhere you type, or choos
 		}
 	return (theElement.isContentEditable || (theElement.closest ("input, textarea, select, [contenteditable=''], [contenteditable='true']") !== null));
 	}
-function pagingPanelIsOpen () { //a dialog or panel is up: find bar, stylesheets, preferences, the three dots, a dialog
-	const theSelectors = [".divFindBar.showing", ".divStylesheetsPanel.showing", ".divPrefsPanel", ".divMoreMenu.showing", ".divSearchBar.showing", ".divTypeahead.showing", ".modal.in"];
-	return (theSelectors.some (function (theSelector) {
-		return (document.querySelector (theSelector) !== null);
-		}));
+function pagingPanelIsOpen () { //a dialog or panel is up: find bar, stylesheets, preferences, the three dots, a dialog; and, 12/5/26 by CC, another feature's: the library, the search palette, the page handlers, the box over a selection, the editor. The shell keeps the list now, see isPanelOpen in featureApi.js; the arrow keys turned the page behind each of those
+	return (bonbon.isPanelOpen ());
 	}
 function pagingCanScrollSideways (theElement) { //the window scrolls sideways, or this element or one above it does
 	const theRoot = document.documentElement;

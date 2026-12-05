@@ -6,7 +6,8 @@ const os = require ("os");
 const pathTool = require ("path");
 const childProcess = require ("child_process");
 
-const folderShots = process.env.BONBON_TEST_SHOTS || "/tmp/claude-0/s/272238328122/scratchpad/shots";
+const folderShots = process.env.BONBON_TEST_SHOTS || pathTool.join (__dirname, "output"); //12/5/26 by CC -- it was a folder on the machine the test was written on
+const keyNextTab = (process.platform === "darwin") ? "Cmd+Alt+Right" : "Ctrl+PageDown", keyPreviousTab = (process.platform === "darwin") ? "Cmd+Alt+Left" : "Ctrl+PageUp"; //12/5/26 by CC -- each system's own keys, see the feature's renderer.js
 
 function getTabState (theApp) {
 	return (harness.evaluate (theApp, function () {
@@ -51,8 +52,8 @@ harness.runTest ("browser keys", async function () {
 			harness.assert (findItem (theTabMenu, "Select Tab " + i) === undefined, "Select Tab " + i + " is a key only, it isn't in the menu.");
 			}
 		harness.assert (findItem (theTabMenu, "Select Last Tab").accelerator === "CmdOrCtrl+9", "Last Tab should be on CmdOrCtrl+9.");
-		harness.assert (findItem (theTabMenu, "Next Tab").accelerator === "CmdOrCtrl+Alt+Right", "Next Tab's key.");
-		harness.assert (findItem (theTabMenu, "Previous Tab").accelerator === "CmdOrCtrl+Alt+Left", "Previous Tab's key.");
+		harness.assert (findItem (theTabMenu, "Next Tab").accelerator === keyNextTab, "Next Tab's key.");
+		harness.assert (findItem (theTabMenu, "Previous Tab").accelerator === keyPreviousTab, "Previous Tab's key.");
 		harness.assert (findItem (theTabMenu, "Reopen Closed Tab").accelerator === "CmdOrCtrl+Shift+T", "Reopen Closed Tab's key.");
 		harness.assert (findItem (theTabMenu, "Reopen Closed Tab").enabled === false, "Reopen Closed Tab should be dimmed with nothing closed.");
 		harness.assert (findItem (theFileMenu, "Print...").enabled === true, "Print should be on for the home page.");
@@ -76,12 +77,12 @@ harness.runTest ("browser keys", async function () {
 			}
 		harness.assert (flThrew, "The Print key shouldn't do anything on an empty tab.");
 		await harness.pressKey (theApp, "Control+5"); //a tab that isn't there
-		await harness.pressAccelerator (theApp, "CmdOrCtrl+Alt+Right"); //two tabs: goes round
+		await harness.pressAccelerator (theApp, keyNextTab); //two tabs: goes round
 		await theApp.page.waitForFunction (function () {
 			return (ixCurrentTab === 0);
 			}, undefined, {timeout: 5000}).catch (function () {}); //a menu command takes a moment to reach the window
 		harness.assert ((await getTabState (theApp)).ix === 0, "Next from the last tab goes to the first.");
-		await harness.pressAccelerator (theApp, "CmdOrCtrl+Alt+Left");
+		await harness.pressAccelerator (theApp, keyPreviousTab);
 		harness.assert ((await getTabState (theApp)).ix === 1, "Previous from the first goes to the last.");
 		await harness.evaluate (theApp, function () {
 			bonbon.closeTab (1); //the empty tab; nothing to reopen from it
@@ -117,9 +118,9 @@ harness.runTest ("browser keys", async function () {
 		harness.assert ((await getTabState (theApp)).ix === 2, "CmdOrCtrl+8 with four tabs does nothing.");
 		await harness.pressAccelerator (theApp, "CmdOrCtrl+9");
 		harness.assert ((await getTabState (theApp)).ix === 3, "CmdOrCtrl+9 selects the last tab.");
-		await harness.pressAccelerator (theApp, "CmdOrCtrl+Alt+Right");
+		await harness.pressAccelerator (theApp, keyNextTab);
 		harness.assert ((await getTabState (theApp)).ix === 0, "Next Tab wraps to the first.");
-		await harness.pressAccelerator (theApp, "CmdOrCtrl+Alt+Left");
+		await harness.pressAccelerator (theApp, keyPreviousTab);
 		harness.assert ((await getTabState (theApp)).ix === 3, "Previous Tab wraps to the last.");
 		await harness.pressKey (theApp, "Control+Tab");
 		harness.assert ((await getTabState (theApp)).ix === 0, "Ctrl+Tab goes to the next tab.");

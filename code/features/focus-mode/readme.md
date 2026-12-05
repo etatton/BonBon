@@ -1,6 +1,6 @@
 # Focus mode
 
-View > Focus Mode (CmdOrCtrl+Shift+F, also in the three-dots menu) hides the tab strip, address bar, bookmarks bar, sidebar and link status and leaves the page text, centered. Move the mouse to the top edge of the window and the chrome slides back in while the mouse is over it. Escape leaves. "Esc to leave" shows for two seconds when you go in (a preference turns that off).
+View > Focus Mode (CmdOrCtrl+Shift+F, also in the three-dots menu) hides the tab strip, address bar, bookmarks bar, sidebar and link status and leaves the page text, centered. Move the mouse to the top edge of the window and the chrome slides back in while the mouse is over it. Escape leaves; an Escape that closed something else first (the find bar, a panel, a link's preview, the reading aloud) doesn't, the next one does. "Esc to leave" shows for two seconds when you go in (a preference turns that off).
 
 Pref keys: `focus-mode.flOn` (remembered between launches), `focus-mode.flHint`.
 

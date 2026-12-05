@@ -191,3 +191,7 @@ body.editorDragging {
 .divEditorDialogBox .buttonEditorDialog.default:hover {
 	background: #3f7fc2;
 	}
+
+.buttonFeature[data-name="editor"].disabled { /* 12/5/26 by CC -- with every feature's button in the address bar there were seven icons beside the address, and this one was gray on every page of the web, which is nearly every page: only a file on the reader's disk can be edited. So the pen shows when there's something to edit, and Edit This Page in the File menu, gray, still says the command exists */
+	display: none;
+	}

@@ -285,6 +285,7 @@ function librarySearchShow () {
 		return;
 		}
 	librarySearchPalette = librarySearchElement ("div", "divLibrarySearchPalette");
+	librarySearchPalette.dataset.bonbonPanel = "library-search"; //12/5/26 by CC -- the keys are the palette's while it's up, see isPanelOpen in featureApi.js
 	const divBox = librarySearchElement ("div", "divLibrarySearchBox");
 	const divField = librarySearchElement ("div", "divLibrarySearchField");
 	divField.appendChild (librarySearchElement ("i", "fas fa-search iLibrarySearchIcon"));
@@ -376,5 +377,6 @@ bonbon.on ("pageLoadFailed", function () {
 document.addEventListener ("keydown", function (event) {
 	if ((event.key === "Escape") && (librarySearchPalette !== undefined)) {
 		librarySearchHide ();
+		event.preventDefault (); //12/5/26 by CC -- the Escape is used, see isPanelOpen in featureApi.js
 		}
 	});

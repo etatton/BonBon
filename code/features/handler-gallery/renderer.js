@@ -453,6 +453,7 @@ function handlerGalleryShow () { //Tools > Page Handlers...
 		}
 	bonbon.hidePreferences (); //one panel over the window at a time
 	handlerGalleryPanel = handlerGalleryMake ("div", "handlerGalleryPanel");
+	handlerGalleryPanel.dataset.bonbonPanel = "handler-gallery"; //12/5/26 by CC -- the keys are the panel's while it's up, see isPanelOpen in featureApi.js
 	const divBox = handlerGalleryMake ("div", "handlerGalleryBox");
 	const divHeader = handlerGalleryMake ("div", "handlerGalleryHeader");
 	divHeader.appendChild (handlerGalleryMake ("div", "handlerGalleryTitle", "Page Handlers"));
@@ -485,6 +486,7 @@ function handlerGalleryShow () { //Tools > Page Handlers...
 document.addEventListener ("keydown", function (event) {
 	if ((event.key === "Escape") && (handlerGalleryPanel !== undefined)) {
 		handlerGalleryHide ();
+		event.preventDefault (); //12/5/26 by CC -- the Escape is used, see isPanelOpen in featureApi.js
 		}
 	});
 document.addEventListener ("focusin", function (event) { //the typing went somewhere behind the panel, the find bar say: the reader should see where they're typing, so the panel closes

@@ -667,6 +667,7 @@ document.addEventListener ("keydown", function (event) { //12/5/26 by CC -- Esca
 	if ((event.key === "Escape") && (readAloudFlStarting || readAloudIsBarShowing ())) {
 		if (!((event.target instanceof Element) && (event.target.closest ("input, select, textarea, [contenteditable]") !== null))) {
 			readAloudStop ();
+			event.preventDefault (); //12/5/26 by CC -- the Escape is used: in focus mode it stops the reading and the next one leaves, see isPanelOpen in featureApi.js
 			}
 		}
 	});

@@ -11,6 +11,11 @@
 	color: #ccc;
 	cursor: default;
 	}
+@media (max-width: 800px) { /* 12/5/26 by CC -- in a narrow window the address field is what gives way, down to 200px at 700 with all the features' buttons; a button that can't be clicked on this page (no feed here, say) steps aside and the address gets its room. The command is still in the menu bar, gray */
+	.buttonFeature.disabled {
+		display: none;
+		}
+	}
 .buttonFeature.current { /* on, the Markdown button's green */
 	color: #2ea44f;
 	}
@@ -40,18 +45,18 @@
 	padding: 2px 7px;
 	font-size: 10px;
 	line-height: 16px;
-	color: #999;
-	background-color: #f4f4f4;
+	color: var(--muted, #999); /* 12/5/26 by CC -- the stylesheet's own quiet color on a see-through gray, as the Outline's rows are: they were #f4f4f4 and #e0e0e0, two white lozenges on the page when the stylesheet is in its dark colors */
+	background-color: rgba(128, 128, 128, 0.1);
 	border-radius: 3px;
 	cursor: pointer;
 	}
 .spanSidebarSwitch:hover {
-	color: #333;
-	background-color: #e0e0e0;
+	color: var(--fg, #333);
+	background-color: rgba(128, 128, 128, 0.25);
 	}
 .spanSidebarSwitch.current {
-	color: #333;
-	background-color: #e0e0e0;
+	color: var(--fg, #333);
+	background-color: rgba(128, 128, 128, 0.25);
 	}
 
 .divPrefsPanel { /* the whole window, faintly dimmed, with the box in it; over the chrome and the menus */

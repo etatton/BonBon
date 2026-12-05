@@ -54,6 +54,7 @@ const editorDivider = document.createElement ("div");
 
 function editorBuildPane () {
 	editorPane.className = "divEditorPane";
+	editorPane.dataset.bonbonPanel = "editor"; //12/5/26 by CC -- while a file is being edited the arrow keys don't turn the page, wherever the focus is; see isPanelOpen in featureApi.js
 	editorHeader.className = "divEditorHeader";
 	editorDirty.className = "spanEditorDirty";
 	editorDirty.textContent = "●";
@@ -112,6 +113,7 @@ function editorAsk (theMessage, theButtons) { //theButtons: [{name, label, flDef
 	return (new Promise (function (resolve) {
 		const divEditorDialog = document.createElement ("div");
 		divEditorDialog.className = "divEditorDialog";
+		divEditorDialog.dataset.bonbonPanel = "editor"; //12/5/26 by CC
 		const divEditorDialogBox = document.createElement ("div");
 		divEditorDialogBox.className = "divEditorDialogBox";
 		const divEditorDialogMessage = document.createElement ("div");

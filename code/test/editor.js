@@ -104,7 +104,8 @@ harness.runTest ("editor", async function () {
 		harness.assert ((theNewItem !== undefined) && (theNewItem.accelerator === undefined) && theNewItem.enabled, "File > New Markdown File... should be there, with no key: " + JSON.stringify (theNewItem));
 		harness.assert (!theFileMenu.some (function (item) {return ((typeof item.accelerator === "string") && /\+S$/i.test (item.accelerator) && /edit|save the page|markdown file/i.test (item.label));}), "the editor's save key shouldn't be in the menu bar.");
 		harness.assert ((await harness.runCommand (theApp, "editor.edit")) === false, "the Edit command shouldn't run on a web page.");
-		await thePage.click (".buttonFeature[data-name='editor']", {force: true});
+		harness.assert (!(await thePage.isVisible (".buttonFeature[data-name='editor']")), "on a page from the web the pen shouldn't take room in the address bar."); //12/5/26 by CC -- it's there, disabled, and not shown: see the whole-app pass in worknotes.md
+		await thePage.dispatchEvent (".buttonFeature[data-name='editor']", "click"); //it has no box to click on, so the click is sent to it
 		harness.assert (!(await getEditorState ()).flPane, "a click on the disabled pen shouldn't open the editor.");
 		const urlHome = (await harness.getState (theApp)).url;
 		var theAnswer = await invoke ("editor.read", urlHome);

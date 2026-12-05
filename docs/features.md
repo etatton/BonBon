@@ -66,21 +66,28 @@ A tab is the shell's own object: `url`, `title`, `frontMatter`, `source`, `kind`
 
 	bonbon.addCommand ({name, label, accelerator, menu, flMoreMenu, type, checked, enabled, fn});
 
-`name` (unique, `"myslug.doIt"`) and `fn` are required. `menu` puts it in that menu of the menu bar, at the bottom under a line: `"File"`, `"Edit"`, `"View"`, `"History"`, `"Bookmarks"`, or a new name (`"Tools"`), which makes a menu before Window. `accelerator` is Electron's (`"CmdOrCtrl+Shift+L"`) and only works with a `menu`. `flMoreMenu: true` also puts it in the three-dots menu. `type: "checkbox"` with `checked` makes a checked item. `bonbon.setCommandState (name, {checked, enabled, label})` changes it later; `bonbon.runCommand (name, param)` runs one (false when there's none or it's disabled).
+`name` (unique, `"myslug.doIt"`) and `fn` are required. `menu` puts it in that menu of the menu bar, at the bottom under a line (the File, View, History and Feeds menus are then put in groups by `menuLayouts` in `featureLoader.js`, which names the commands of the features that come with the app; a command it doesn't name stays at the bottom): `"File"`, `"Edit"`, `"View"`, `"History"`, `"Bookmarks"`, or a new name (`"Tools"`), which makes a menu before Window. `accelerator` is Electron's (`"CmdOrCtrl+Shift+L"`) and only works with a `menu`. `flMoreMenu: true` also puts it in the three-dots menu; that menu is for commands with no button in the chrome, so not for one you gave a toolbar button. `type: "checkbox"` with `checked` makes a checked item. `bonbon.setCommandState (name, {checked, enabled, label})` changes it later; `bonbon.runCommand (name, param)` runs one (false when there's none or it's disabled).
 
-Keys already taken: CmdOrCtrl with T, W, D, F, G, Shift+G, R, Alt+U, Alt+I, Shift+H, `[`, `]`, `,`, Q, M, and the editing keys Z, Shift+Z, X, C, V, Shift+V, A.
+Keys already taken by the app: CmdOrCtrl with T, W, D, F, G, Shift+G, R, Alt+U, Alt+I, Shift+H, `[`, `]`, `,`, Q, M, and the editing keys Z, Shift+Z, X, C, V, Shift+V, A. By the features that come with it: CmdOrCtrl with L, P, E, S, K, 9, `=`, `-`, 0, Shift+T, Shift+N, Shift+F, Shift+O, Shift+A, Shift+L; Cmd+Option+Left and Right on the Mac, Ctrl+PageUp and PageDown elsewhere; and, heard in the window with no menu item, CmdOrCtrl+1 to 8, Ctrl+Tab, and in the editor's text CmdOrCtrl with S, B, I, K. Don't take a key that moves or edits in text (CmdOrCtrl or Alt with an arrow, Backspace or Delete) or one the system keeps (Cmd+H, Ctrl+Alt with an arrow). `code/test/allFeatures.js` fails when two commands have one key, or one has a key from that list.
 
 ### Toolbar
 
 	const theButton = bonbon.addToolbarButton ({name, icon: "fas fa-book-open", title, onClick: function (event, theButton) {...}});
 
-An icon in the address bar, left of the Markdown button, class `buttonFeature`, `data-name` the name. It answers the element; give it the class `current` (green, on) or `disabled` (gray, clicks ignored).
+An icon in the address bar, left of the Markdown button, class `buttonFeature`, `data-name` the name. It answers the element; give it the class `current` (green, on) or `disabled` (gray, clicks ignored; in a window narrower than 800 pixels a disabled button isn't shown, so the address keeps its room).
 
 ### Sidebar
 
 	bonbon.addSidebarPanel ({name, title, icon, width, isAvailable: function (tab) {...}, render: function (container, tab) {...}});
 
 The column at the right of the page. One panel shows at a time; the calendar (config.json's `flCalendar`) is one, named `calendar`. `render` fills `container` (a `.divSidebarPanel`, empty, already in the window) each time the current tab is drawn; answer `false` when there's nothing to show for this tab. A third argument, `{elementFocused}`, is the element of your panel that had the keyboard when the sidebar was drawn again (it's out of the window by then), or undefined: give the keyboard to what you drew in its place, so another feature's `refreshSidebar` doesn't take it from the reader. It's called when the page is in `.divPage` with its links and pictures resolved against the page's address, its headings given their link icons and its pictures captioned, so a panel can read the page (an outline of its headings, say); `pageShown` comes a little later. `bonbon.refreshSidebar ()` can call it at other times, when `bonbon.getPageInfo (tab).element` may be undefined. `isAvailable`, optional, says whether the panel applies at all (your own on/off pref, say). With no panel to show there's no sidebar and the text is centered; with two or more a row of small switches sits above (`icon`, or else `title`), and the reader's choice is remembered. `width` is in pixels, 160 when not given. `bonbon.refreshSidebar ()` draws it again; `bonbon.showSidebarPanel (name)` chooses yours.
+
+### Panels over the page, and the Escape key
+
+With every feature on, a dozen things can be up over the page, and a key that's heard on the whole window has to know.
+
+* Give what you draw over the page (a panel, a palette, a box beside the selection, a question) the attribute `data-bonbon-panel`: `thePanel.dataset.bonbonPanel = "myslug"`. `bonbon.isPanelOpen ()` is true while one is in the window and not `display: none`, or one of the shell's is up (the find bar, the site's search bar, the stylesheets panel, the three-dots menu, the address bar's list, Preferences, a dialog). The arrow keys that turn the page ask it, and so should any listener of yours for a key on the window.
+* Whoever uses an Escape, to close a panel or stop something, calls `event.preventDefault ()`. A listener that would do something bigger with the key (focus mode leaves) listens on `window`, hears it last, and passes over one that's been used. One Escape, one thing.
 
 ### Prefs
 
@@ -95,7 +102,7 @@ Kept by the app in `prefs.json` in the data folder, `{prefs: {...}, sites: {orig
 
 	bonbon.addPreference ({section, key, label, description, type, options, min, max, step, default});
 
-Preferences... (the app's menu, CmdOrCtrl+comma, and the three-dots menu) shows every registered preference, grouped by `section` (General is the app's, first), and writes through `bonbon.prefs.set` as the reader changes it; there's no Save. `type` is `"checkbox"` (boolean, the default type), `"select"` (`options`: strings or `{value, label}`; the value keeps its type), `"range"` (`min`, `max`, `step`; a number) or `"text"`. In the panel a row is `.divPref[data-key]` and its control `.inputPref[data-key]`. `bonbon.showPreferences ()` and `bonbon.hidePreferences ()` open and close it.
+Preferences... (the app's menu, CmdOrCtrl+comma, and the three-dots menu) shows every registered preference, grouped by `section` (General is the app's, first; the sections of the features that come with the app are in the order `prefsSectionOrder` in `featureApi.js` gives, a section it doesn't name after them), and writes through `bonbon.prefs.set` as the reader changes it; there's no Save. `type` is `"checkbox"` (boolean, the default type), `"select"` (`options`: strings or `{value, label}`; the value keeps its type), `"range"` (`min`, `max`, `step`; a number) or `"text"`. In the panel a row is `.divPref[data-key]` and its control `.inputPref[data-key]`. `bonbon.showPreferences ()` and `bonbon.hidePreferences ()` open and close it.
 
 ### Your own main.js
 

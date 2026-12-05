@@ -7,7 +7,7 @@ A page opened from your own disk (File > Open local file...) can be edited where
 * Cmd/Ctrl-S, typed in the text, saves. So does the disk icon above the text. A dot before the file's name means there are changes that aren't saved.
 * The line between the two sides drags; a double-click puts it back in the middle. The two sides scroll together.
 * File > New Markdown File... asks where, makes a file with a little front matter, and opens it in the editor. It never replaces a file that's there: if the name is taken it says so, and nothing is written.
-* On a page from the web the pen is gray: only files on your disk can be edited.
+* On a page from the web there's no pen, and Edit This Page is gray: only files on your disk can be edited. (The pen was there, gray, until the whole-app pass of 12/5/26: with every feature's button in the address bar it was one icon too many to show on pages it can't do anything for.)
 
 Preferences > Editor has the scrolling, the size of the text and the width.
 

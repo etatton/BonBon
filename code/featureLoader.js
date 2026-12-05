@@ -315,6 +315,114 @@ function windowCreated (theWindow) {
 		});
 	}
 
+/*  12/5/26 by CC -- THE MENUS, WITH EVERY FEATURE ON. A feature's command
+	goes at the bottom of the menu it names, and the features load in the
+	order of their folders' names. One at a time that was fine. All
+	together the File menu ended with ten commands in a heap (Print, then
+	Edit This Page, then All Highlights, then Save Page Offline), and the
+	View menu had Bigger and Smaller under Forget This Site's Settings.
+
+	So the menus that got crowded have a layout here: groups, in order,
+	with a line between two groups. A command is named by the name it was
+	registered with, one of the app's own items by its label; "*" is
+	everything in the menu that isn't named, as it was (the History
+	menu's pages). What a layout doesn't name still goes at the bottom
+	under a line, so a new feature's command shows up without being
+	listed here, and a name that isn't there is passed over. The menu a
+	command is in is still the feature's to say; this is only the order.  */
+
+const menuLayouts = {
+	"File": [
+		["New Tab", "Close Tab"],
+		["browserKeys.openLocation", "Open local file..."],
+		["editor.edit", "editor.newFile"],
+		["library.savePage", "library.saveSite", "library.show"],
+		["highlights.showAll", "highlights.openFolder"],
+		["browserKeys.print", "browserKeys.savePdf"],
+		["Open Data Folder"]
+		],
+	"View": [
+		["Reload This Page"],
+		["zoom.bigger", "zoom.smaller", "zoom.actualSize"],
+		["focus-mode.toggle", "read-aloud.toggle"],
+		["outline.toggle", "toc-tree.toggle"],
+		["feeds.river"],
+		["site-memory.forget"],
+		["View Source", "Developer Tools"]
+		],
+	"History": [
+		["*"],
+		["library-search.open"],
+		["backlinks.forget"]
+		],
+	"Feeds": [
+		["feeds.subscribeHere", "feeds.subscribeTo"],
+		["feeds.check", "feeds.markAllRead"],
+		["feeds.import", "feeds.export"]
+		]
+	};
+
+function arrangeMenu (theMenu, theLayout) { //12/5/26 by CC -- put a menu's items in the layout's groups, see menuLayouts
+	const prefixFeature = "feature.";
+	function getKey (item) { //what a layout calls the item
+		if (item.type === "separator") {
+			return (undefined);
+			}
+		return (((typeof item.id === "string") && item.id.startsWith (prefixFeature)) ? item.id.substring (prefixFeature.length) : item.label);
+		}
+	function isNamed (item) {
+		const theKey = getKey (item);
+		return ((theKey !== undefined) && theLayout.some (function (theGroup) {
+			return (theGroup.indexOf (theKey) !== -1);
+			}));
+		}
+	const theRest = []; //what the layout doesn't name, with the lines it had; no line first, last or twice
+	theMenu.submenu.forEach (function (item) {
+		if (item.type === "separator") {
+			if ((theRest.length > 0) && (theRest [theRest.length - 1].type !== "separator")) {
+				theRest.push (item);
+				}
+			}
+		else if (!isNamed (item)) {
+			theRest.push (item);
+			}
+		});
+	if ((theRest.length > 0) && (theRest [theRest.length - 1].type === "separator")) {
+		theRest.pop ();
+		}
+	var flRestPlaced = false;
+	const theItems = [];
+	function addGroup (theGroupItems) {
+		if (theGroupItems.length > 0) {
+			if (theItems.length > 0) {
+				theItems.push ({type: "separator"});
+				}
+			theGroupItems.forEach (function (item) {
+				theItems.push (item);
+				});
+			}
+		}
+	theLayout.forEach (function (theGroup) {
+		var theGroupItems = [];
+		theGroup.forEach (function (theKey) {
+			if (theKey === "*") {
+				flRestPlaced = true;
+				theGroupItems = theGroupItems.concat (theRest);
+				}
+			else {
+				theGroupItems = theGroupItems.concat (theMenu.submenu.filter (function (item) {
+					return (getKey (item) === theKey);
+					}));
+				}
+			});
+		addGroup (theGroupItems);
+		});
+	if (!flRestPlaced) {
+		addGroup (theRest);
+		}
+	theMenu.submenu = theItems;
+	}
+
 function addToMenu (theTemplate) { //the features' commands go in the menu bar: each at the bottom of the menu it named, under a line; a menu that isn't there is made, before Window
 	const flSeparated = {};
 	theCommands.forEach (function (theCommand) {
@@ -354,6 +462,13 @@ function addToMenu (theTemplate) { //the features' commands go in the menu bar: 
 			}
 		theMenu.submenu.push (theItem);
 		});
+	if (theCommands.length > 0) { //12/5/26 by CC -- with no feature's command in them the menus are the app's own, as they were
+		theTemplate.forEach (function (theMenu) {
+			if (Object.prototype.hasOwnProperty.call (menuLayouts, theMenu.label) && Array.isArray (theMenu.submenu)) {
+				arrangeMenu (theMenu, menuLayouts [theMenu.label]);
+				}
+			});
+		}
 	}
 
 function setCommands (theList) { //from the shell, each time a feature registers a command or changes one's state
