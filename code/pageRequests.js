@@ -141,7 +141,7 @@ function getPlainHeaders (theHeaders) { //net's headers, in the shape Node's hav
 	return (plainHeaders);
 	}
 
-function httpGet (theUrl, ctRedirects, callback, acceptHeader="text/markdown", flHeadersOnly=false, isBodyWanted=undefined, maxBodyBytes=undefined) { //10/17/26 by CC -- acceptHeader: what we're asking for; text/x-opml for the table of contents, so a server that wraps OPML in HTML (PagePark) sends the outline instead. 11/9/26: flHeadersOnly, for isMarkdownUrl: the answer is in the headers, so the connection is dropped once they're in and the body comes back empty; a link to an archive isn't downloaded to learn it isn't a page. 11/10/26: isBodyWanted (theUrl, contentType, contentLength), for getPage: asked once the headers are in, and when it says no the body isn't read, so a 13 megabyte archive isn't downloaded to draw the page that offers it. Every answer has contentLocation, the address the server says the file it sent lives at (a folder's address answered with its readme), and contentLength. 11/21/26: maxBodyBytes, for isMarkdownUrl: reading stops there, and the answer's body is what had come
+function httpGet (theUrl, ctRedirects, callback, acceptHeader="text/markdown", flHeadersOnly=false, isBodyWanted=undefined, maxBodyBytes=undefined, extraHeaders=undefined) { //12/5/26 by CC -- extraHeaders, for a feature that asks only-if-changed (If-None-Match, If-Modified-Since); the answer's status is then 304, with no body, when it hasn't. 10/17/26 by CC -- acceptHeader: what we're asking for; text/x-opml for the table of contents, so a server that wraps OPML in HTML (PagePark) sends the outline instead. 11/9/26: flHeadersOnly, for isMarkdownUrl: the answer is in the headers, so the connection is dropped once they're in and the body comes back empty; a link to an archive isn't downloaded to learn it isn't a page. 11/10/26: isBodyWanted (theUrl, contentType, contentLength), for getPage: asked once the headers are in, and when it says no the body isn't read, so a 13 megabyte archive isn't downloaded to draw the page that offers it. Every answer has contentLocation, the address the server says the file it sent lives at (a folder's address answered with its readme), and contentLength. 11/21/26: maxBodyBytes, for isMarkdownUrl: reading stops there, and the answer's body is what had come
 	var parsedUrl;
 	try {
 		parsedUrl = new URL (theUrl);
@@ -158,6 +158,7 @@ function httpGet (theUrl, ctRedirects, callback, acceptHeader="text/markdown", f
 		"Accept": acceptHeader,
 		"User-Agent": options.userAgent
 		};
+	Object.assign (theHeaders, extraHeaders); //12/5/26 by CC
 	var flAnswered = false; //one answer per request, whatever the connection does after we've stopped reading it
 	function answer (err, theAnswer) {
 		if (!flAnswered) {
@@ -182,7 +183,7 @@ function httpGet (theUrl, ctRedirects, callback, acceptHeader="text/markdown", f
 				return;
 				}
 			flAnswered = true; //the answer is the redirect's
-			httpGet (urlRedirect, ctRedirects + 1, callback, acceptHeader, flHeadersOnly, isBodyWanted, maxBodyBytes);
+			httpGet (urlRedirect, ctRedirects + 1, callback, acceptHeader, flHeadersOnly, isBodyWanted, maxBodyBytes, extraHeaders);
 			}
 		}
 	function gotResponse (theStatus, theStatusMessage, responseHeaders, theStream, stopReading, flAlreadyUnzipped) { //the headers are in; theStream gives the body, stopReading drops the connection
@@ -623,7 +624,7 @@ function getPage (theUrl, callback, flAsItCame=false) { //11/21/26: flAsItCame, 
 			else {
 				if (isMarkdownPage (theResponse.url, theResponse.contentType)) {
 					const thePage = frontMatter.splitFrontMatter (theResponse.body.toString ()); //10/12/26 by CC -- the YAML block comes off the top first
-					callback ({flOk: true, url: theResponse.url, urlContentLocation: theResponse.contentLocation, frontMatter: thePage.frontMatter, html: markdownConverter.convertMarkdownToHtml (thePage.markdown), source: theResponse.body.toString ()}); //10/13/26 by CC -- source: the file as it came, for View Source
+					callback ({flOk: true, url: theResponse.url, urlContentLocation: theResponse.contentLocation, frontMatter: thePage.frontMatter, html: markdownConverter.convertMarkdownToHtml (thePage.markdown), source: theResponse.body.toString (), headers: theResponse.headers}); //10/13/26 by CC -- source: the file as it came, for View Source. 12/5/26: headers, as the other kinds of answer have, for a feature that wants the page's ETag
 					}
 				else {
 					const theKind = getPageKind (theResponse.url, theResponse.contentType); //10/27/26 by CC -- html and xml: the source, shown as text; image: the picture, as a data URL, the way favicons travel
