@@ -69,7 +69,7 @@ bonbon.prefs.onChange (function (theKey, theValue, theSite) {
 bonbon.addCommand ({name: "testfeature.count", label: "Count Words", accelerator: "CmdOrCtrl+Shift+9", menu: "View", flMoreMenu: true, fn: function () {
 	testFeatureNote ("command", {name: "testfeature.count"});
 	}});
-bonbon.addCommand ({name: "testfeature.tool", label: "Test Tool", menu: "Tools", type: "checkbox", fn: function () {
+bonbon.addCommand ({name: "testfeature.tool", label: "Test Tool", menu: "Test Menu", type: "checkbox", fn: function () {
 	testFeatureNote ("command", {name: "testfeature.tool"});
 	bonbon.setCommandState ("testfeature.tool", {checked: true});
 	}});
@@ -240,15 +240,15 @@ harness.runTest ("feature system", async function () {
 		harness.assert (viewItems.slice (0, viewItems.indexOf (countItem)).some (function (item) { //12/5/26 by CC -- not the item just before: the app's own features have commands in the View menu too, and they come first
 			return (item.type === "separator");
 			}), "a line should come before the features' commands in a menu of the app's.");
-		const toolItems = await harness.getMenuItems (theApp, "Tools");
+		const toolItems = await harness.getMenuItems (theApp, "Test Menu"); //12/5/26 by CC -- a menu of the test's own; it was Tools, which a feature of the app (handler-gallery) now has a command in, so it was no longer a menu that isn't there
 		harness.assert ((toolItems !== undefined) && (toolItems.length === 1) && (toolItems [0].type === "checkbox") && (toolItems [0].checked === false), "a menu that's named and isn't there should be made: " + JSON.stringify (toolItems));
 		harness.assert ((await harness.getMenuItems (theApp, "Window")) !== undefined, "the Window menu should still be there.");
 		harness.assert ((await harness.pressAccelerator (theApp, "CmdOrCtrl+Shift+9")) === "Count Words", "the key should belong to the command.");
 		await waitForLog (theApp, "command", 1);
-		await harness.clickMenuItem (theApp, "Tools", "Test Tool");
+		await harness.clickMenuItem (theApp, "Test Menu", "Test Tool");
 		await waitForLog (theApp, "command", 2);
 		await thePage.waitForTimeout (300); //the menu is built again with the command's new state
-		harness.assert ((await harness.getMenuItems (theApp, "Tools")) [0].checked === true, "setCommandState should check the item in the menu bar.");
+		harness.assert ((await harness.getMenuItems (theApp, "Test Menu")) [0].checked === true, "setCommandState should check the item in the menu bar.");
 		harness.assert ((await harness.runCommand (theApp, "testfeature.count")) === true, "runCommand should run a command by name.");
 		harness.assert ((await harness.runCommand (theApp, "testfeature.nosuch")) === false, "runCommand should answer false for a command nobody registered.");
 		harness.assert ((await harness.runCommand (theApp, "testfeature.throws")) === true, "a command that throws shouldn't take the shell down.");

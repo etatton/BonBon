@@ -2923,14 +2923,14 @@ function startup () {
 		});
 	window.mdBrowser.getConfig ().then (function (theConfig) {
 		config = theConfig;
-		if (config.urlForHitCounter !== undefined) { //11/19/26 by CC -- THE HIT COUNTER. One hit each time the app starts, as Dave's other apps do it; hitCounter is in basic/code.js, which index.html loads. The app has no address of its own, so it's counted as the repo's (Dave: "how about the url of the repo"). The demo counts itself, in bonbondemo.js, and its config doesn't have this value, so it isn't counted twice
-			hitCounter (undefined, config.urlHitCounterServer, config.urlForHitCounter, "");
-			}
 		document.body.classList.toggle ("lavenderLines", config.flLavenderLines === true); //11/7/26 by CC -- the dotted outlines on the chrome's parts and the page, off unless config.json says flLavenderLines true (a bug report to Dave: "especially visible on black backgrounds")
 		return (loadStylesheets (false)); //10/27/26 by CC -- the chosen stylesheet, before the user's CSS goes in after it
 		}).then (function () {
 			return (bonbon.start ()); //12/5/26 by CC -- FEATURES: each one's renderer.js runs and its stylesheet is linked, before the first page is drawn; see featureApi.js
 		}).then (function () {
+		if ((config.urlForHitCounter !== undefined) && (bonbon.prefs.get ("privacy.flHitCounter", true) !== false)) { //11/19/26 by CC -- THE HIT COUNTER. One hit each time the app starts, as Dave's other apps do it; hitCounter is in basic/code.js, which index.html loads. The app has no address of its own, so it's counted as the repo's (Dave: "how about the url of the repo"). The demo counts itself, in bonbondemo.js, and its config doesn't have this value, so it isn't counted twice. 12/5/26: moved here from before bonbon.start, which is what reads the prefs, so the reader can turn it off: Preferences, Privacy, see features/privacy. On unless they did
+			hitCounter (undefined, config.urlHitCounterServer, config.urlForHitCounter, "");
+			}
 		applyUserCss ();
 		return (window.mdBrowser.getUrlHistory ());
 		}).then (function (theList) { //10/18/26 by CC

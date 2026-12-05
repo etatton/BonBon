@@ -141,7 +141,7 @@ function getPlainHeaders (theHeaders) { //net's headers, in the shape Node's hav
 	return (plainHeaders);
 	}
 
-function httpGet (theUrl, ctRedirects, callback, acceptHeader="text/markdown", flHeadersOnly=false, isBodyWanted=undefined, maxBodyBytes=undefined, extraHeaders=undefined) { //12/5/26 by CC -- extraHeaders, for a feature that asks only-if-changed (If-None-Match, If-Modified-Since); the answer's status is then 304, with no body, when it hasn't. 10/17/26 by CC -- acceptHeader: what we're asking for; text/x-opml for the table of contents, so a server that wraps OPML in HTML (PagePark) sends the outline instead. 11/9/26: flHeadersOnly, for isMarkdownUrl: the answer is in the headers, so the connection is dropped once they're in and the body comes back empty; a link to an archive isn't downloaded to learn it isn't a page. 11/10/26: isBodyWanted (theUrl, contentType, contentLength), for getPage: asked once the headers are in, and when it says no the body isn't read, so a 13 megabyte archive isn't downloaded to draw the page that offers it. Every answer has contentLocation, the address the server says the file it sent lives at (a folder's address answered with its readme), and contentLength. 11/21/26: maxBodyBytes, for isMarkdownUrl: reading stops there, and the answer's body is what had come
+function httpGet (theUrl, ctRedirects, callback, acceptHeader="text/markdown", flHeadersOnly=false, isBodyWanted=undefined, maxBodyBytes=undefined, extraHeaders=undefined, isRedirectAllowed=undefined) { //12/5/26 by CC -- isRedirectAllowed (urlRedirect), for a feature that only asks some addresses (the handler gallery, https): asked before a redirect is followed, and when it says no the address is never asked. 12/5/26 by CC -- extraHeaders, for a feature that asks only-if-changed (If-None-Match, If-Modified-Since); the answer's status is then 304, with no body, when it hasn't. 10/17/26 by CC -- acceptHeader: what we're asking for; text/x-opml for the table of contents, so a server that wraps OPML in HTML (PagePark) sends the outline instead. 11/9/26: flHeadersOnly, for isMarkdownUrl: the answer is in the headers, so the connection is dropped once they're in and the body comes back empty; a link to an archive isn't downloaded to learn it isn't a page. 11/10/26: isBodyWanted (theUrl, contentType, contentLength), for getPage: asked once the headers are in, and when it says no the body isn't read, so a 13 megabyte archive isn't downloaded to draw the page that offers it. Every answer has contentLocation, the address the server says the file it sent lives at (a folder's address answered with its readme), and contentLength. 11/21/26: maxBodyBytes, for isMarkdownUrl: reading stops there, and the answer's body is what had come
 	var parsedUrl;
 	try {
 		parsedUrl = new URL (theUrl);
@@ -182,8 +182,12 @@ function httpGet (theUrl, ctRedirects, callback, acceptHeader="text/markdown", f
 				answer ({message: "Can't get " + theUrl + " because it redirects to an address that isn't a valid URL."});
 				return;
 				}
+			if ((isRedirectAllowed !== undefined) && !isRedirectAllowed (urlRedirect)) { //12/5/26 by CC -- for the handler gallery, which only asks https addresses: the address a server sends us on to is shown to the caller before anything is asked of it, and when the caller says no it's never asked
+				answer ({message: "Can't get " + theUrl + " because it redirects to " + urlRedirect + ", an address that isn't allowed here."});
+				return;
+				}
 			flAnswered = true; //the answer is the redirect's
-			httpGet (urlRedirect, ctRedirects + 1, callback, acceptHeader, flHeadersOnly, isBodyWanted, maxBodyBytes, extraHeaders);
+			httpGet (urlRedirect, ctRedirects + 1, callback, acceptHeader, flHeadersOnly, isBodyWanted, maxBodyBytes, extraHeaders, isRedirectAllowed);
 			}
 		}
 	function gotResponse (theStatus, theStatusMessage, responseHeaders, theStream, stopReading, flAlreadyUnzipped) { //the headers are in; theStream gives the body, stopReading drops the connection
@@ -385,7 +389,7 @@ function getPageKind (theUrl, theContentType) { //10/27/26 by CC -- what a non-M
 	if ((theType === "application/pdf") || hasExtension ([".pdf"])) { //11/21/26 by CC -- shown in the tab, the way the historic browsers show one
 		return ("pdf");
 		}
-	if ((theType.indexOf ("text/") === 0) || (theType === "application/json") || (theType === "application/javascript") || (theType === "application/x-javascript") || (theType === "application/yaml") || hasExtension ([".txt", ".js", ".css", ".json", ".yaml", ".yml", ".py", ".sh", ".c", ".h", ".php", ".rb", ".go", ".rs", ".java", ".ts", ".sql", ".csv", ".ini", ".toml"])) { //11/10/26 by CC
+	if ((theType.indexOf ("text/") === 0) || (theType === "application/json") || (theType === "application/javascript") || (theType === "application/x-javascript") || (theType === "application/yaml") || hasExtension ([".txt", ".js", ".css", ".json", ".yaml", ".yml", ".py", ".sh", ".c", ".h", ".php", ".rb", ".go", ".rs", ".java", ".ts", ".sql", ".csv", ".ini", ".toml", ".ics"])) { //11/10/26 by CC. 12/5/26: .ics, a calendar, for its page handler; a server that calls one a generic binary file had it offered as a download
 		return ("text");
 		}
 	return (undefined);

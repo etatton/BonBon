@@ -1,0 +1,343 @@
+/* handler-gallery -- 12/5/26 by CC -- the Page Handlers panel. The Preferences panel's shape and colors (featureApi.css): a white box over the window, faintly dimmed, in the dialogs' font, its own colors whatever the page's stylesheet is. Rules have two classes where they have to beat bootstrap's for button, input, label, pre and dl */
+
+.handlerGalleryPanel {
+	position: fixed;
+	top: 0;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	z-index: 30;
+	display: flex;
+	align-items: flex-start;
+	justify-content: center;
+	background-color: rgba(0, 0, 0, 0.15);
+	}
+.handlerGalleryBox {
+	display: flex;
+	flex-direction: column;
+	width: 600px;
+	max-width: calc(100vw - 48px);
+	max-height: calc(100vh - 90px);
+	margin-top: 60px;
+	background-color: white;
+	border: 1px solid #ccc;
+	border-radius: 6px;
+	box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+	font-family: Ubuntu, "Helvetica Neue", Helvetica, Arial, sans-serif;
+	font-size: 14px;
+	line-height: 1.4;
+	color: #222;
+	text-align: left;
+	}
+.handlerGalleryHeader {
+	flex: none;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 12px 18px;
+	border-bottom: 1px solid #ddd;
+	}
+.handlerGalleryTitle {
+	font-size: 16px;
+	font-weight: bold;
+	}
+.handlerGalleryClose {
+	font-size: 16px;
+	color: #777;
+	cursor: pointer;
+	}
+.handlerGalleryClose:hover {
+	color: #222;
+	}
+.handlerGalleryBody {
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
+	padding: 12px 18px 14px 18px;
+	overflow-y: auto;
+	}
+.handlerGalleryIntro, .handlerGalleryNone, .handlerGalleryStatus, .handlerGalleryReach, .handlerGalleryEffect {
+	font-size: 12px;
+	color: #777;
+	}
+.handlerGalleryNone {
+	padding: 6px 0 8px 0;
+	}
+.handlerGalleryNote { /* what just happened: installed, removed, or why it couldn't be */
+	margin-bottom: 10px;
+	padding: 6px 10px;
+	font-size: 13px;
+	color: #333;
+	background-color: #f4f4f4;
+	border-radius: 4px;
+	}
+.handlerGalleryScroller {
+	flex: 1 1 auto;
+	min-height: 60px;
+	overflow-y: auto;
+	}
+.handlerGallerySectionTitle { /* the Preferences panel's section titles */
+	margin: 14px 0 4px 0;
+	font-size: 11px;
+	font-weight: bold;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: #888;
+	}
+.handlerGalleryRow { /* the words at the left, the controls at the right */
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 20px;
+	padding: 7px 0;
+	border-top: 1px solid #eee;
+	}
+.handlerGallerySectionTitle + .handlerGalleryRow {
+	border-top: none;
+	}
+.handlerGalleryRowText {
+	min-width: 0;
+	}
+.handlerGalleryRowName {
+	font-family: Menlo, Consolas, "Ubuntu Mono", monospace;
+	font-size: 13px;
+	font-weight: bold;
+	}
+.handlerGalleryRowOff .handlerGalleryRowName { /* not the one that's used: turned off, or the reader's is used in its place */
+	font-weight: normal;
+	color: #999;
+	}
+.handlerGalleryRowFacts {
+	font-size: 12px;
+	color: #777;
+	overflow-wrap: anywhere;
+	}
+.handlerGalleryRowControls {
+	flex: none;
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	}
+.handlerGalleryBox .handlerGalleryLabelOn {
+	display: flex;
+	align-items: center;
+	gap: 5px;
+	margin: 0;
+	font-size: 12px;
+	line-height: 1.4;
+	color: #555;
+	cursor: default;
+	}
+.handlerGalleryBox .handlerGalleryInputOn {
+	width: 15px;
+	height: 15px;
+	margin: 0;
+	}
+.handlerGalleryAsk {
+	font-size: 12px;
+	color: #555;
+	}
+.handlerGalleryBox .handlerGalleryButton { /* small and quiet, the stylesheets panel's pills squared off */
+	margin: 0;
+	padding: 4px 12px;
+	font: inherit;
+	font-size: 13px;
+	line-height: 1.4;
+	color: #222;
+	text-shadow: none;
+	background: white;
+	border: 1px solid #bbb;
+	border-radius: 4px;
+	box-shadow: none;
+	cursor: pointer;
+	}
+.handlerGalleryBox .handlerGalleryButton:hover {
+	background: #f0f0f0;
+	}
+.handlerGalleryBox .handlerGalleryButton:focus-visible {
+	outline: 2px solid #4a90d9;
+	outline-offset: 1px;
+	}
+.handlerGalleryBox .handlerGalleryButton:disabled {
+	color: #aaa;
+	background: white;
+	border-color: #ddd;
+	cursor: default;
+	}
+.handlerGalleryBox .handlerGalleryButtonPrimary {
+	color: white;
+	background: #222;
+	border-color: #222;
+	}
+.handlerGalleryBox .handlerGalleryButtonPrimary:hover {
+	background: #444;
+	}
+.handlerGalleryBox .handlerGalleryButtonPrimary:disabled {
+	color: white;
+	background: #bbb;
+	border-color: #bbb;
+	}
+.handlerGalleryBox .handlerGalleryButtonUninstall, .handlerGalleryBox .handlerGalleryButtonRemove, .handlerGalleryBox .handlerGalleryButtonKeep {
+	padding: 2px 9px;
+	font-size: 12px;
+	}
+.handlerGalleryFooter {
+	flex: none;
+	display: flex;
+	justify-content: space-between;
+	gap: 10px;
+	margin-top: 14px;
+	}
+.handlerGalleryReview .handlerGalleryFooter { /* Cancel and Install stay in sight at the bottom of the box while the program above them scrolls */
+	position: sticky;
+	bottom: -14px;
+	justify-content: flex-end;
+	margin: 12px -18px -14px -18px;
+	padding: 10px 18px 14px 18px;
+	background-color: white;
+	border-top: 1px solid #ddd;
+	}
+
+/* installing: the address, and then the handler it named, to be looked over */
+.handlerGalleryBox .handlerGalleryLabelUrl {
+	display: block;
+	margin: 0 0 4px 0;
+	font-size: 13px;
+	line-height: 1.4;
+	color: #222;
+	cursor: default;
+	}
+.handlerGalleryUrlRow {
+	display: flex;
+	gap: 8px;
+	}
+.handlerGalleryBox .handlerGalleryInputUrl, .handlerGalleryBox .handlerGalleryInputExtension {
+	height: auto;
+	margin: 0;
+	padding: 4px 8px;
+	font-family: Menlo, Consolas, "Ubuntu Mono", monospace;
+	font-size: 12px;
+	line-height: 1.5;
+	color: #222;
+	background-color: white;
+	border: 1px solid #bbb;
+	border-radius: 4px;
+	box-shadow: none;
+	box-sizing: border-box;
+	outline: none;
+	}
+.handlerGalleryBox .handlerGalleryInputUrl {
+	flex: 1;
+	min-width: 0;
+	}
+.handlerGalleryBox .handlerGalleryInputExtension {
+	width: 90px;
+	padding: 1px 6px;
+	}
+.handlerGalleryBox .handlerGalleryInputUrl:focus, .handlerGalleryBox .handlerGalleryInputExtension:focus {
+	border-color: #4a90d9;
+	box-shadow: none;
+	}
+.handlerGalleryStatus {
+	margin-top: 6px;
+	}
+.handlerGalleryHandles { /* a dot, the extension's box, and "files", on one line of text */
+	display: flex;
+	align-items: baseline;
+	gap: 3px;
+	}
+.handlerGalleryError {
+	font-size: 12px;
+	color: #b3261e;
+	}
+.handlerGalleryWarning { /* the one loud thing in the panel */
+	margin-top: 12px;
+	padding: 8px 12px;
+	font-size: 14px;
+	font-weight: bold;
+	color: #5c3b00;
+	background-color: #fff4d6;
+	border: 1px solid #e6c36a;
+	border-radius: 4px;
+	}
+.handlerGalleryBox .handlerGalleryFacts {
+	display: grid;
+	grid-template-columns: max-content 1fr;
+	gap: 4px 14px;
+	align-items: baseline;
+	margin: 12px 0 4px 0;
+	font-size: 13px;
+	line-height: 1.4;
+	}
+.handlerGalleryBox .handlerGalleryFacts dt {
+	float: none;
+	width: auto;
+	margin: 0;
+	font-weight: normal;
+	line-height: 1.4;
+	color: #888;
+	text-align: left;
+	}
+.handlerGalleryBox .handlerGalleryFacts dd {
+	margin: 0;
+	min-width: 0;
+	line-height: 1.4;
+	overflow-wrap: anywhere;
+	}
+.handlerGalleryBox .handlerGalleryFactFrom, .handlerGalleryBox .handlerGalleryFactAsked, .handlerGalleryBox .handlerGalleryFactHash {
+	font-family: Menlo, Consolas, "Ubuntu Mono", monospace;
+	font-size: 12px;
+	}
+.handlerGalleryCodeTitle {
+	margin: 10px 0 4px 0;
+	font-size: 11px;
+	font-weight: bold;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: #888;
+	}
+.handlerGalleryBox .handlerGalleryCode { /* the whole program, in a box that scrolls down and only down: a long line wraps, so nothing sits out of sight to the right */
+	max-height: 230px;
+	margin: 0;
+	padding: 8px 10px;
+	overflow: auto;
+	font-family: Menlo, Consolas, "Ubuntu Mono", monospace;
+	font-size: 12px;
+	line-height: 1.45;
+	color: #222;
+	white-space: pre-wrap;
+	word-break: normal;
+	overflow-wrap: anywhere;
+	tab-size: 4;
+	background-color: #f7f7f7;
+	border: 1px solid #ddd;
+	border-radius: 4px;
+	user-select: text;
+	}
+.handlerGalleryBox .handlerGalleryInvisible { /* a character that draws nothing, drawn as its number */
+	padding: 0 2px;
+	font-weight: bold;
+	color: #fff;
+	background-color: #b3261e;
+	border-radius: 2px;
+	}
+.handlerGalleryInvisibleNote {
+	margin-top: 0;
+	margin-bottom: 6px;
+	font-size: 13px;
+	}
+.handlerGalleryBox .handlerGalleryConfig {
+	max-height: 90px;
+	}
+.handlerGalleryReach {
+	margin-top: 10px;
+	}
+.handlerGalleryReview .handlerGalleryError {
+	margin-top: 8px;
+	}
+.handlerGalleryBack {
+	margin-top: 14px;
+	}
+.handlerGalleryReview:not(:empty) + .handlerGalleryBack { /* while a handler is being looked over, Cancel is the way back */
+	display: none;
+	}

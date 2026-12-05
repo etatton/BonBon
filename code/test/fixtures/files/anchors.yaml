@@ -1,0 +1,4 @@
+base: &base
+  name: shared
+copy: *base
+marker: yaml-fallback-marker
