@@ -939,6 +939,9 @@ function startFeatureApi () {
 		getStylesheets, setStylesheet, //12/5/26 by CC
 		loadUrl: apiLoadUrl,
 		followLink: apiFollowLink,
+		getMirrorUrl: function (theTab, theUrl) { //12/5/26 by CC -- for link-preview: where a click on a link to theUrl really goes when the tab's site holds the Markdown copy of the linked one; undefined when it doesn't
+			return (getMirrorUrl ((theTab === undefined) ? currentTab () : theTab, theUrl));
+			},
 		goBack: function () { //the tab's own history, as the arrows in the address bar
 			goBack ();
 			},
