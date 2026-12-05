@@ -54,6 +54,9 @@ bonbon.on ("tabsChanged", function (theData) {
 bonbon.on ("stylesheetChanged", function (theData) {
 	testFeatureNote ("stylesheetChanged", {name: theData.name});
 	});
+bonbon.on ("stylesheetsPanelShown", function (theData) { //12/5/26 by CC
+	testFeatureNote ("stylesheetsPanelShown", {ctPills: theData.element.querySelectorAll (".buttonStylesheet").length, flPlaced: theData.element.style.left !== ""});
+	});
 bonbon.on ("linkHover", function (theLink) {
 	testFeatureNote ("linkHover", {href: (theLink === null) ? null : theLink.href});
 	});
@@ -223,6 +226,10 @@ harness.runTest ("feature system", async function () {
 			switchStylesheet (theName);
 			}, nameOther);
 		harness.assert ((await waitForLog (theApp, "stylesheetChanged", 1)) [0].name === nameOther, "stylesheetChanged should name the new stylesheet.");
+		await theApp.page.click (".buttonStylesheets"); //12/5/26 by CC -- the panel opens: the pills are in it, and it hasn't been placed yet
+		const thePanelShown = (await waitForLog (theApp, "stylesheetsPanelShown", 1)) [0];
+		harness.assert ((thePanelShown.ctPills >= 5) && (thePanelShown.flPlaced === false), "stylesheetsPanelShown should give the panel with its pills, before it's placed: " + JSON.stringify (thePanelShown));
+		await harness.pressKey (theApp, "Escape");
 
 		//commands
 		const viewItems = await harness.getMenuItems (theApp, "View");

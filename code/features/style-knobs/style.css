@@ -1,0 +1,138 @@
+/*  style-knobs -- 12/5/26 by CC -- the reader's column width, line height, font and justification, over the stylesheet they chose.
+
+	THE PAGE. A knob that's set is a class and a variable on .divPageColumn. Everything that names the column is inside :where (), which weighs nothing, so each rule weighs what the stylesheet's own rule for .page or p does, and wins only by coming later. The reader's own CSS (urlUserCss) comes later still, and wins over these. The shell's rules for a listing, a picture and a PDF (body.sourceShowing .page) weigh more, so the column still gives way to the whole window there. */
+
+:where(.divPageColumn.styleKnobsWidth) .page {
+	max-width: var(--styleKnobsWidth);
+	}
+:where(.divPageColumn.styleKnobsLineHeight) .page { /* the text's; a heading or a code block with a line height of its own in the stylesheet keeps it */
+	line-height: var(--styleKnobsLineHeight);
+	}
+:where(.divPageColumn.styleKnobsFont) .page { /* --font-body too, for the rules in a stylesheet that ask for it by name (Newsprint's h3) */
+	font-family: var(--styleKnobsFont);
+	--font-body: var(--styleKnobsFont);
+	}
+:where(.divPageColumn.styleKnobsFont.styleKnobsFontHead) .page { /* a stylesheet whose headings are in the font of its text: they follow; see styleKnobsHeadingsFollow */
+	--font-head: var(--styleKnobsFont);
+	}
+:where(.divPageColumn.styleKnobsJustify .divPage) > p, :where(.divPageColumn.styleKnobsJustify .divPage) li { /* paragraphs and list items; a quote the stylesheet centers stays centered. 12/5/26 by CC -- hyphens need a language: styleKnobsSetLanguage in renderer.js gives .divPage one while this is on */
+	text-align: justify;
+	hyphens: auto;
+	}
+
+/*  THE CONTROLS, under the pills in the stylesheets panel: a row of its own, a hairline above, the panel's font a size down. Two classes on each rule, to beat bootstrap's label, input and select. color-scheme: the chrome is light when the page is dark, and a slider or a menu would otherwise be drawn dark on the white panel. */
+
+.divStylesheetsPanel .divStyleKnobs {
+	flex: 1 0 100%;
+	box-sizing: border-box;
+	display: grid;
+	grid-template-columns: auto minmax(120px, 1fr) 46px;
+	gap: 8px 10px;
+	align-items: center;
+	margin-top: 4px;
+	padding-top: 10px;
+	border-top: 1px solid #e4e4e4;
+	font-size: 12px;
+	line-height: 1.4;
+	color: #222;
+	color-scheme: light;
+	}
+.divStyleKnobs .labelStyleKnobs {
+	display: block;
+	margin: 0;
+	font-size: 12px;
+	line-height: 1.4;
+	color: #555;
+	cursor: default;
+	}
+.divStyleKnobs input.inputStyleKnobs {
+	width: 100%;
+	min-width: 0;
+	height: 16px;
+	margin: 0;
+	padding: 0;
+	border: none;
+	box-shadow: none;
+	box-sizing: border-box;
+	accent-color: #222; /* the filled-in pill's black */
+	}
+.divStyleKnobs .spanStyleKnobsValue { /* bootstrap floats anything with span in its class */
+	float: none;
+	margin-left: 0;
+	min-height: 0;
+	text-align: right;
+	white-space: nowrap;
+	font-variant-numeric: tabular-nums;
+	color: #222;
+	}
+.divStyleKnobs .spanStyleKnobsValue.styleKnobsOwn { /* not set: the stylesheet's own number. 12/5/26 by CC -- it was #999, 2.8 to 1 on white and hard to read at this size; this is 5.3 to 1 */
+	color: #6b6b6b;
+	}
+.divStyleKnobs select.selectStyleKnobsFont {
+	grid-column: 2 / 4;
+	width: 100%;
+	height: auto;
+	margin: 0;
+	padding: 3px 6px;
+	font-family: inherit;
+	font-size: 12px;
+	line-height: normal;
+	color: #222;
+	background-color: white;
+	border: 1px solid #bbb;
+	border-radius: 4px;
+	box-shadow: none;
+	box-sizing: border-box;
+	outline: none;
+	}
+.divStyleKnobs select.selectStyleKnobsFont:focus {
+	border-color: #4a90d9;
+	}
+.divStyleKnobs .divStyleKnobsLastRow {
+	grid-column: 1 / 4;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	}
+.divStyleKnobs .labelStyleKnobsJustify {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	color: #222;
+	}
+.divStyleKnobs input.inputStyleKnobsJustify {
+	width: 13px;
+	height: 13px;
+	margin: 0;
+	accent-color: #222;
+	}
+.divStyleKnobs .aStyleKnobsReset {
+	color: #0b63ce;
+	text-decoration: none;
+	cursor: pointer;
+	}
+.divStyleKnobs .aStyleKnobsReset:hover {
+	text-decoration: underline;
+	}
+.divStyleKnobs .aStyleKnobsReset.styleKnobsIdle { /* nothing to reset */
+	visibility: hidden;
+	}
+
+/*  12/5/26 by CC -- WHEN A KNOB HAS NOTHING TO TURN. A line under the controls says why (empty, it isn't there), and what it's about is dimmed: everything but Reset over a listing or a picture (styleKnobsInactive), where the column is the whole window; the one row the reader's own CSS has spoken for (styleKnobsUserCssFont, styleKnobsUserCssLineHeight). */
+
+.divStyleKnobs .divStyleKnobsNote {
+	grid-column: 1 / 4;
+	width: 0; /* as wide as the controls and no wider: it wraps rather than widen the panel */
+	min-width: 100%;
+	font-size: 11.5px;
+	line-height: 1.4;
+	color: #555;
+	}
+.divStyleKnobs .divStyleKnobsNote:empty {
+	display: none;
+	}
+.divStyleKnobs.styleKnobsInactive > .labelStyleKnobs, .divStyleKnobs.styleKnobsInactive > .inputStyleKnobs, .divStyleKnobs.styleKnobsInactive > .spanStyleKnobsValue, .divStyleKnobs.styleKnobsInactive > .selectStyleKnobsFont, .divStyleKnobs.styleKnobsInactive .labelStyleKnobsJustify,
+.divStyleKnobs.styleKnobsUserCssFont > .selectStyleKnobsFont, .divStyleKnobs.styleKnobsUserCssFont > .labelStyleKnobs[for="idStyleKnobsFont"],
+.divStyleKnobs.styleKnobsUserCssLineHeight > .inputStyleKnobsLineHeight, .divStyleKnobs.styleKnobsUserCssLineHeight > .spanStyleKnobsLineHeight, .divStyleKnobs.styleKnobsUserCssLineHeight > .labelStyleKnobs[for="idStyleKnobsLineHeight"] {
+	opacity: 0.45;
+	}

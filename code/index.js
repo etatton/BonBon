@@ -2168,6 +2168,7 @@ function showStylesheetsPanel () { //the list is read again each time, so a styl
 			divStylesheetsPanel.appendChild (buttonStylesheet);
 			});
 		divStylesheetsPanel.classList.add ("showing");
+		bonbon.fire ("stylesheetsPanelShown", {element: divStylesheetsPanel}); //12/5/26 by CC -- the pills are in; a feature adds its controls under them, before the panel is placed
 		positionStylesheetsPanel (); //11/6/26 by CC
 		});
 	}

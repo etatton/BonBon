@@ -1,0 +1,8 @@
+/* 12/5/26 by CC -- for test/style-knobs.js: a reader's own CSS (urlUserCss), which has to win over the knobs. The width is on .page, where the knob is; the line height and the font are on the body, where the stylesheets set them, and the knobs have to step aside for those */
+.page {
+	max-width: 31rem;
+	}
+body {
+	line-height: 1.9;
+	font-family: "Courier New", Courier, monospace;
+	}

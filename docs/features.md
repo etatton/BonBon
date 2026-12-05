@@ -33,6 +33,7 @@ The Content Security Policy applies to a feature: no inline `<script>`, no `eval
 | `tabClosed` | a tab closed | `{tab, ixTab}` |
 | `tabsChanged` | the tab strip was redrawn: opened, closed, moved, chosen, retitled. Often | `{tabs, ixCurrentTab}` |
 | `stylesheetChanged` | the reader chose another stylesheet and it's in | `{name}` |
+| `stylesheetsPanelShown` | the stylesheets panel (the A in the address bar) was opened: it was emptied and filled with the pills, and is about to be placed under the A. Append your controls to `element`; they're gone the next time it opens, so add them each time | `{element}`, `.divStylesheetsPanel` |
 | `linkHover` | the mouse moved onto a link, or off (only changes) | the `a` element, or `null` |
 | `windowWillClose` | the window is going: the app is quitting, the window was closed, or the last tab was (off the Mac that closes the app, and no `pageWillUnload` or `tabClosed` comes). The last chance to save; what you send with `bonbon.prefs.set` or `bonbon.invoke` is sent, but nothing here can wait for an answer | `{tabs, ixCurrentTab, tab, scrollY}`, the tab in front and where it's scrolled to |
 | `<slug>.<name>` | your main.js called `context.send (name, data)` | `data` |
