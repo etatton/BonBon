@@ -698,6 +698,23 @@ bonbon.on ("pageShown", function (theInfo) {
 		}
 	});
 bonbon.on ("stylesheetChanged", readingPositionReanchor); //12/5/26 by CC -- the page is in the new stylesheet, with its fonts, and is about to fade in
+bonbon.on ("zoom.sizeChanged", function () { //12/5/26 by CC -- the reader changed the size of the text, and the zoom feature held the page where their fingers are
+
+	/*  The column is another width, and readingPositionWatchWidth would
+		put the words that were at the top of the window back at the
+		top; the text under the fingers, which zoom keeps still, would
+		jump. So where the window is now is the place, measured in this
+		layout, and the observer finds nothing changed.  */
+
+	const theTab = bonbon.currentTab ();
+	if ((theTab === undefined) || (theTab.readingPositionPlace === undefined) || !readingPositionIsOn ()) {
+		return;
+		}
+	const theInfo = bonbon.getPageInfo (theTab);
+	if (readingPositionIsReadable (theInfo)) {
+		readingPositionSetPlace (theTab, theInfo.element, (window.scrollY === 0) ? undefined : readingPositionMeasure (theInfo.element));
+		}
+	});
 bonbon.on ("pageWillUnload", function (theInfo) { //the tab is going to another page, or closing
 	if (theInfo.flCurrent) {
 		readingPositionNote (theInfo);

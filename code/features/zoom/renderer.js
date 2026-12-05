@@ -140,6 +140,7 @@ function zoomApply (thePercent, clientY) { //draw the column at this size; clien
 	if (theAnchor !== undefined) {
 		const theRect = theAnchor.element.getBoundingClientRect ();
 		window.scrollBy (0, theRect.top + (theAnchor.fraction * theRect.height) - theAnchor.clientY);
+		bonbon.fire ("zoom.sizeChanged", {percent: thePercent}); //12/5/26 by CC -- the page was laid out again and held where the reader had it; a feature that would put it somewhere of its own when the column changes width (reading-position) leaves it be
 		}
 	}
 function zoomGetAnchorY (clientY) { //where to hold the page: under the fingers when they're over it, otherwise the top of the view; undefined at the top of the page, which stays the top

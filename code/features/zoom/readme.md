@@ -31,6 +31,7 @@ Two events, fired with an object a listener may change:
 
 * `zoom.getPercent`, `{url, percent}` -- the size is wanted for a page at `url`; `percent` is the reader's default. Set `percent` to answer with another.
 * `zoom.percentChosen`, `{url, percent, flSaved}` -- the reader chose a size while on `url`; `percent` is always a number, 100 for Actual Size. Set `flSaved` to true if you kept it, and `zoom.percent` isn't changed.
+* `zoom.sizeChanged`, `{percent}` -- the page in the window was drawn at another size and scrolled so the text under the reader's fingers (or at the top of the view) stayed put. Fired at each step of a pinch, and for a command. Not when a page is shown at its site's size.
 
 The page in the window is sized again whenever a pref changes, so a listener that keeps sizes in prefs needs nothing more. `site-memory` is the one that does this. A tab has `zoomPercent`, the size it was last shown at.
 

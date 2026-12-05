@@ -22,6 +22,8 @@ A tab that only comes back to the front, at the place the list already has, isn'
 
 Each tab has the place the reader is at in its page (`tab.readingPositionPlace`: the anchor, and the stylesheet and column width it was measured in). When the reader picks another stylesheet, or the page's column changes width (the window, the sidebar), the page in front is scrolled so the same words are at the top, and that scroll isn't taken for the reader's, so the place that's kept stays theirs. A tab that was behind at the time goes to its words when it comes to the front. The place isn't measured again in the new layout, so it doesn't creep from one stylesheet to the next. A window whose top was in the space above a paragraph comes back with that paragraph at its top, a few pixels off.
 
+When the reader changes the size of the text, the zoom feature holds the page where their fingers are and says so (`zoom.sizeChanged`); the place is measured again where the window is then, and the page isn't moved a second time.
+
 With the find bar open and a match in the page, a page opens at the match the bar shows, not at the kept place; the place stays as it was.
 
 ## Where it's kept
