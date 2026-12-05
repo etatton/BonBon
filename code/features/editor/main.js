@@ -114,35 +114,7 @@ module.exports = function (context) {
 				}));
 		}
 
-	function writeFileAtomically (thePath, theBuffer) { //a temporary file in the same folder, then a rename over the real one
-		var pathReal = thePath, theMode;
-		try {
-			pathReal = fs.realpathSync (thePath); //a link is written through, not replaced by a file
-			theMode = fs.statSync (pathReal).mode;
-			}
-		catch (err) { //a new file
-			}
-		const pathTemp = pathTool.join (pathTool.dirname (pathReal), "." + pathTool.basename (pathReal) + "." + process.pid + "." + crypto.randomBytes (4).toString ("hex") + ".tmp");
-		try {
-			const fd = fs.openSync (pathTemp, "wx", (theMode === undefined) ? 0o644 : (theMode & 0o777));
-			try {
-				fs.writeSync (fd, theBuffer, 0, theBuffer.length);
-				fs.fsyncSync (fd);
-				}
-			finally {
-				fs.closeSync (fd);
-				}
-			fs.renameSync (pathTemp, pathReal);
-			}
-		catch (err) {
-			try {
-				fs.unlinkSync (pathTemp);
-				}
-			catch (errUnlink) {
-				}
-			throw err;
-			}
-		}
+	const writeFileAtomically = context.writeFileAtomic; //12/5/26 by CC -- a temporary file in the same folder, then a rename over the real one. It was written here; every file the app keeps is written that way now, so it's the app's, see ALL OF A FILE OR NONE OF IT in featureLoader.js
 
 	function saveFile (theUrl, theText, flOverwrite, theBaseline) { //theBaseline: what the read, or the last save, of this editing answered with. {flOk: true, baseline} when it's written; {flOk: false, flChanged: true, message} when the file on the disk isn't the one that was read; {flOk: false, message} when it's refused or fails
 		return (getEditablePath (theUrl).then (function (thePath) {

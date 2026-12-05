@@ -29,7 +29,9 @@
 	* scrolling measures the place a few times a second, not at every
 	  scroll event;
 	* with the find bar open, a page opens at the match, not the place;
-	* the x is a button the keyboard gets to and presses.
+	* the x is a button the keyboard gets to and presses;
+	* a file on the reader's disk that isn't finished is in the list,
+	  and a click on it opens it; a page on the web still can't.
 
 	Run it from the code folder:
 
@@ -531,6 +533,38 @@ harness.runTest ("reading-position", async function () {
 			});
 		await harness.openUrl (theApp, "/reading/harbor.md", {text: "harbor-top-marker"});
 		harness.assert ((await harness.getState (theApp)).scrollY === 0, "after Clear a page opens at its top.");
+
+		//12/5/26 by CC -- a file on the reader's disk: it's in the list, On this computer, and a click opens it. The list is in an empty tab, which the shell took for a page on the web, and a page on the web can't link to a file
+		const urlLocal = require ("url").pathToFileURL (pathTool.join (folderSite, "reading", "library.md")).href;
+		await harness.openUrl (theApp, urlLocal, {text: "library-top-marker"});
+		const yLocal = await harness.scrollPage (theApp, await harness.evaluate (theApp, function () {
+			return (Math.round ((document.documentElement.scrollHeight - window.innerHeight) * 0.4));
+			}));
+		await waitForRecord (theApp, "/reading/library.md", function (theRecord) {
+			return ((theRecord !== undefined) && (theRecord.url.indexOf ("file://") === 0));
+			}, "The local file's place should be noted.");
+		const topLocal = await getTopBlock (theApp);
+		await openNewTab (theApp);
+		theRows = await getListRows (theApp);
+		const theLocalRow = theRows.find (function (theRow) {
+			return (theRow.site === "On this computer");
+			});
+		harness.assert ((theLocalRow !== undefined) && (theLocalRow.group === "Continue reading"), "the file should be in Continue reading, On this computer: " + JSON.stringify (theRows));
+		const ctTabsBefore = (await harness.getState (theApp)).ctTabs;
+		harness.assert (theLocalRow.href === urlLocal, "its link should be the file's address, not " + theLocalRow.href + ".");
+		await theApp.page.click (".divReadingPositionItem .aReadingPositionTitle[href^='file:']");
+		await harness.waitForPage (theApp, {url: urlLocal, text: "library-top-marker"});
+		harness.assert ((await theApp.page.locator (".divAlertDialog:visible").count ()) === 0, "a click on a file in the list shouldn't be refused.");
+		harness.assert ((await harness.getState (theApp)).ctTabs === ctTabsBefore, "it should open in the tab the list was in.");
+		harness.assert (yLocal > 0 && (await getTopBlock (theApp)).snippet === topLocal.snippet, "and where the reader stopped.");
+		await harness.openUrl (theApp, "/about.md", {text: "Colophon"}); //a page on the web: its link to a file is still refused
+		await harness.evaluate (theApp, function (urlLocal) {
+			bonbon.followLink (urlLocal);
+			}, urlLocal);
+		await theApp.page.waitForSelector (".divAlertDialog", {state: "visible", timeout: 5000});
+		harness.assert ((await theApp.page.textContent (".divAlertDialog")).indexOf ("a page on the web can't link to a file on your computer") !== -1, "a page on the web should still be refused a file.");
+		harness.assert ((await harness.getState (theApp)).url.endsWith ("/about.md"), "and the tab should stay where it was.");
+		await theApp.page.click (".divAlertDialog .btn-primary");
 
 		harness.assert (theApp.pageErrors.length === 0, "the shell shouldn't have thrown: " + theApp.pageErrors.join ("; "));
 		const theComplaints = theApp.consoleMessages.filter (function (theMessage) {

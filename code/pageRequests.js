@@ -454,7 +454,7 @@ function getMarkdownTwinUrl (htmltext, urlPage) { //the address the page's head 
 					if ((theRel.toLowerCase ().split (/\s+/).indexOf ("alternate") !== -1) && (theType.toLowerCase () === "text/markdown")) {
 						try {
 							const theUrl = new URL (theHref, urlPage).toString ();
-							if (theUrl !== urlPage) {
+							if ((theUrl !== urlPage) && /^https?:/i.test (theUrl)) { //12/5/26 by CC -- ONLY THE WEB. The line is the page's to write, and one that named file:///Users/me/notes.md as the copy got a link preview to read that file and show its title and first words. A page on the web doesn't get to name a file on the reader's disk, here or anywhere, so a copy that isn't at http or https is no copy
 								urlTwin = theUrl;
 								}
 							}

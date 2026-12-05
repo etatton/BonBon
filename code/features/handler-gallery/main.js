@@ -15,7 +15,8 @@
 	closing the panel, forgets the one before.
 
 	The address must be https. http is allowed for this computer alone
-	(localhost), which is how the tests have a server to install from. A
+	(localhost), and only when the app is run from its folder, not the
+	packaged app: it's how the tests have a server to install from. A
 	redirect is followed, and every address on the way is held to the
 	same rule before anything is asked of it, so nothing goes over plain
 	http to learn it wasn't wanted; the reader is shown the address the
@@ -195,7 +196,7 @@ module.exports = function (context) {
 		catch (err) {
 			throw new Error ("it isn't a whole address. It should start with https://");
 			}
-		const flThisComputer = ["localhost", "127.0.0.1", "[::1]"].indexOf (parsedUrl.hostname) !== -1;
+		const flThisComputer = !context.app.isPackaged && (["localhost", "127.0.0.1", "[::1]"].indexOf (parsedUrl.hostname) !== -1); //12/5/26 by CC -- plain http to this computer is for the tests, which run the app from its folder; the app a reader installs takes https and nothing else
 		if ((parsedUrl.protocol !== "https:") && !((parsedUrl.protocol === "http:") && flThisComputer)) {
 			throw new Error ("a handler can only be installed from an https address");
 			}
@@ -349,11 +350,11 @@ module.exports = function (context) {
 			[fnameHandler, fnameHandlerOff, fnameConfig, fnameInstall].forEach (function (fname) { //the one that was there for this extension is replaced, settings and all
 				fs.rmSync (pathTool.join (theFolder, fname), {force: true});
 				});
-			fs.writeFileSync (pathTool.join (theFolder, fnameHandler), theWaiting.bytes);
+			context.writeFileAtomic (pathTool.join (theFolder, fnameHandler), theWaiting.bytes); //12/5/26 by CC -- each file whole or not at all: half a handler.js is a program nobody was shown
 			if (theWaiting.configBytes !== undefined) {
-				fs.writeFileSync (pathTool.join (theFolder, fnameConfig), theWaiting.configBytes);
+				context.writeFileAtomic (pathTool.join (theFolder, fnameConfig), theWaiting.configBytes);
 				}
-			fs.writeFileSync (pathTool.join (theFolder, fnameInstall), JSON.stringify ({
+			context.writeFileAtomic (pathTool.join (theFolder, fnameInstall), JSON.stringify ({
 				url: theWaiting.urlActual,
 				urlAsked: theWaiting.url,
 				sha256: theWaiting.sha256,

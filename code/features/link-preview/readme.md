@@ -27,7 +27,8 @@ Hovering causes a request to the linked site, which a reader who hasn't clicked 
 Preferences, under Link previews:
 
 * **Show a preview when the mouse rests on a link** (`link-preview.flOn`, on).
-* **Only for links on the same site** (`link-preview.flSameSiteOnly`, off): a link to another site gets no card and nothing is asked of that site; a card's picture is only shown when it's on the linked page's own site.
+* **Only for links on the same site** (`link-preview.flSameSiteOnly`, on): a link to another site gets no card and nothing is asked of that site; a card's picture is only shown when it's on the linked page's own site. It's on until the reader turns it off, so resting the mouse on a link never sends a request to a site the reader hasn't chosen to visit. A link to a site the one being read holds the Markdown copy of (`urlMirrorOf`) still gets its card, since the copy is here.
+* A page can name its Markdown copy (`<link rel="alternate" type="text/markdown">`), and the card is the copy's. The copy has to be at http or https: one that names a file on the reader's disk is no copy (`pageRequests.getMarkdownTwinUrl`, and again in `getMarkdownPreview`).
 
 ## What's in the card
 

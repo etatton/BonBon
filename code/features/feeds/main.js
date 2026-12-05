@@ -126,7 +126,7 @@ module.exports = function (context) {
 	function saveSubscriptions () {
 		try {
 			fs.mkdirSync (context.dataFolder, {recursive: true});
-			fs.writeFileSync (getDataPath (fnameSubscriptions), getOpmlText ());
+			context.writeFileAtomic (getDataPath (fnameSubscriptions), getOpmlText ()); //12/5/26 by CC -- whole or not at all: a list cut short in the writing read as no subscriptions, and the next Subscribe saved a list of one over it
 			}
 		catch (err) {
 			console.log ("feeds: can't write " + fnameSubscriptions + " because " + err.message);
@@ -252,6 +252,7 @@ module.exports = function (context) {
 			getSubscriptionsFromOpml (opmltext, function (err, theList) {
 				if (err) {
 					console.log ("feeds: can't read " + fnameSubscriptions + " because " + err.message);
+					context.setFileAside (getDataPath (fnameSubscriptions)); //12/5/26 by CC -- the list that can't be read is kept under another name, so the next Subscribe doesn't write a list of one over every feed the reader had
 					}
 				else {
 					theSubscriptions = theList;

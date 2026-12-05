@@ -53,7 +53,7 @@ var linkPreviewCard, linkPreviewCardLink; //the card that's showing, and the lin
 var linkPreviewMouseX, linkPreviewMouseY;
 
 bonbon.addPreference ({section: "Link previews", key: "link-preview.flOn", label: "Show a preview when the mouse rests on a link", description: "A small card with the linked page's title and first words. To get them BonBon asks the linked site for the page, as a click would. A link that doesn't end in .md may be asked about too, to find out what it is.", type: "checkbox", default: true});
-bonbon.addPreference ({section: "Link previews", key: "link-preview.flSameSiteOnly", label: "Only for links on the same site", description: "Nothing is asked of another site until you click.", type: "checkbox", default: false});
+bonbon.addPreference ({section: "Link previews", key: "link-preview.flSameSiteOnly", label: "Only for links on the same site", description: "Nothing is asked of another site until you click. With this off, resting the mouse on a link to another site asks that site for the page, and for the card's picture.", type: "checkbox", default: true}); //12/5/26 by CC -- on unless the reader turns it off. A mouse at rest on a link isn't a decision to visit, and this was the one thing the app did unasked that went to sites the reader hadn't chosen
 
 function linkPreviewWithoutHash (theUrl) {
 	const ix = theUrl.indexOf ("#");
@@ -112,12 +112,12 @@ function linkPreviewGetTarget (theLink) { //what resting on this link would show
 	if ((theUrl.protocol !== "http:") && (theUrl.protocol !== "https:")) { //mailto:, file:, anything else
 		return (undefined);
 		}
+	const urlMirror = bonbon.getMirrorUrl (theInfo.tab, theUrl.href); //a link to a site this one holds the Markdown copy of goes to the copy when it's clicked, so that's the page to show
+	if (urlMirror !== undefined) { //12/5/26 by CC -- before the same-site rule: the copy is on the site being read, and that's all that's asked
+		return ({type: "page", url: urlMirror, urlPage: linkPreviewWithoutHash (urlMirror), urlNote: theUrl.href});
+		}
 	if (bonbon.prefs.get ("link-preview.flSameSiteOnly") && !linkPreviewSameSite (theUrl.href, theInfo.url)) {
 		return (undefined);
-		}
-	const urlMirror = bonbon.getMirrorUrl (theInfo.tab, theUrl.href); //a link to a site this one holds the Markdown copy of goes to the copy when it's clicked, so that's the page to show
-	if (urlMirror !== undefined) {
-		return ({type: "page", url: urlMirror, urlPage: linkPreviewWithoutHash (urlMirror), urlNote: theUrl.href});
 		}
 	const theExtension = linkPreviewGetExtension (theUrl.pathname);
 	if (linkPreviewHtmlExtensions.indexOf (theExtension) !== -1) {

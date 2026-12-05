@@ -64,7 +64,20 @@ module.exports = function (context) {
 			return ("");
 			}
 		}
+	function isWebUrl (theUrl) { //http or https: the only addresses a preview is ever asked of. Never a file on the reader's disk, which getPage would read
+		try {
+			const theProtocol = new URL (theUrl).protocol;
+			return ((theProtocol === "http:") || (theProtocol === "https:"));
+			}
+		catch (err) {
+			return (false);
+			}
+		}
 	function getMarkdownPreview (theUrl, urlOnFailure, answer) { //the page, with getPage; urlOnFailure: the HTML page that named this one as its copy, which is what the link opens when the copy isn't there
+		if (!isWebUrl (theUrl)) { //12/5/26 by CC -- the address may be one a page named as its Markdown copy, and a page can name anything; the check at the door, in getPreview, only saw the link's own address
+			answer ((urlOnFailure === undefined) ? {flOk: false} : {flOk: true, kind: "html", url: urlOnFailure});
+			return;
+			}
 		pageRequests.getPage (theUrl, function (theResult) {
 			if ((theResult === undefined) || !theResult.flOk) {
 				answer ((urlOnFailure === undefined) ? {flOk: false} : {flOk: true, kind: "html", url: urlOnFailure});
@@ -120,13 +133,7 @@ module.exports = function (context) {
 		}
 	context.handle ("getPreview", function (theUrl) {
 		return (new Promise (function (resolve) {
-			var theProtocol;
-			try {
-				theProtocol = new URL (theUrl).protocol;
-				}
-			catch (err) {
-				}
-			if ((theProtocol !== "http:") && (theProtocol !== "https:")) { //only the web; never a file on the reader's disk
+			if (!isWebUrl (theUrl)) { //only the web; never a file on the reader's disk
 				resolve ({flOk: false});
 				return;
 				}

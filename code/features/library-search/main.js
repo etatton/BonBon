@@ -70,8 +70,7 @@ module.exports = function (context) {
 		const whenStarted = Date.now ();
 		try {
 			fs.mkdirSync (context.dataFolder, {recursive: true});
-			fs.writeFileSync (getIndexPath () + ".tmp", theIndex.serialize ());
-			fs.renameSync (getIndexPath () + ".tmp", getIndexPath ());
+			context.writeFileAtomic (getIndexPath (), theIndex.serialize ()); //12/5/26 by CC -- the app's own way of writing a whole file or none of it
 			}
 		catch (err) {
 			console.log ("The search index can't be written because " + err.message);

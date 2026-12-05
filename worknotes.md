@@ -1,3 +1,23 @@
+#### 12/5/26; 6:10:00 PM by CC
+
+What the last review of the nineteen features found, fixed.
+
+* A web page could get a link's preview to read a file on your disk, by naming the file as its Markdown copy. A copy has to be on the web now, for the previews and everywhere else a copy is looked for.
+
+* Continue Reading couldn't open a file on your computer, and a .md file dropped on an empty tab was refused. The list is in an empty tab, which was taken for a page on the web, and a page on the web can't link to a file. An empty tab is the app's own now. A page on the web, the River included, is refused as before.
+
+* Everything the app keeps (prefs, tabs, bookmarks, history, subscriptions, the river, the library, highlights and notes, reading positions, installed handlers) is written to a temporary file and renamed into place, so a crash or a full disk in the middle of a write leaves the file as it was. A file that's there and can't be read is renamed, prefs.json.corrupt-2026-12-05T18-10-00 say, instead of being written over by the next save. `context.writeFileAtomic` and `context.setFileAside` are there for features (docs/features.md).
+
+* A slider being dragged wrote prefs.json at every step. It's written at most five times a second now, and whatever is waiting is written when the app quits.
+
+* Only one copy of the app runs on a data folder. Started a second time, or by a bon:// link, the second copy quits and the first comes to the front and opens the link. That's also what makes a bon:// link work on Windows and Linux.
+
+* Link previews are for links on the site you're reading, until you turn off Only for links on the same site in Preferences. Resting the mouse on a link no longer asks anything of a site you haven't chosen to visit.
+
+* The three environment variables the tests use, and plain http to localhost in the handlers panel, are ignored by the packaged app.
+
+New test: code/test/dataSafety.js. 24 tests, all pass.
+
 #### 12/5/26; 5:30:37 PM by CC
 
 A pass over the whole app with all nineteen features on at once. Each had been tested alone. This was for what only shows when they're together.

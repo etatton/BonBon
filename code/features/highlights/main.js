@@ -396,7 +396,7 @@ module.exports = function (context) {
 	function writeFile (fname, theText) {
 		fs.mkdirSync (theFolder, {recursive: true});
 		lastWritten [fname] = theText;
-		fs.writeFileSync (pathTool.join (theFolder, fname), theText);
+		context.writeFileAtomic (pathTool.join (theFolder, fname), theText); //12/5/26 by CC -- whole or not at all; these are the reader's notes
 		startWatching ();
 		}
 

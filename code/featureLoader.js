@@ -23,6 +23,7 @@
 
 const {ipcMain} = require ("electron");
 const fs = require ("fs");
+const crypto = require ("crypto");
 const pathTool = require ("path");
 const urlTool = require ("url");
 
@@ -44,7 +45,7 @@ function isSlug (theName) { //a feature's name: lower case letters, digits and d
 
 function getFeaturesFolders () { //the app's, and then one more when a test names it, see FOR TESTING in main.js: BONBON_FEATURES_FOLDER is a folder of features made for the test
 	const theFolders = [pathTool.join (__dirname, nameFeaturesFolder)];
-	if ((process.env.BONBON_FEATURES_FOLDER !== undefined) && (process.env.BONBON_FEATURES_FOLDER.length > 0)) {
+	if (!options.app.isPackaged && (process.env.BONBON_FEATURES_FOLDER !== undefined) && (process.env.BONBON_FEATURES_FOLDER.length > 0)) { //12/5/26 by CC -- never in the app a reader installs: a variable in the environment that puts code in the main process is a way in that a reading app has no use for
 		theFolders.push (pathTool.resolve (process.env.BONBON_FEATURES_FOLDER));
 		}
 	return (theFolders);
@@ -89,18 +90,91 @@ function findFeatures () {
 	return (theList);
 	}
 
-function readJsonFile (thePath, theDefault) {
+/*  12/5/26 by CC -- ALL OF A FILE OR NONE OF IT, AND A DAMAGED ONE IS
+	KEPT. Everything the app remembers is a file in the data folder that's
+	written whole each time it changes. Written in place, a crash or a
+	full disk in the middle of the write left the file cut short; the
+	next start couldn't read it, began from nothing, and the next save
+	wrote that nothing over what was left. A reviewer followed it
+	through: a cut-short prefs.json, and the next pref set wiped every
+	pref and every site's remembered size.
+
+	Two rules now, here for the app and for every feature (the context's
+	writeJson, writeFileAtomic, readJson and setFileAside):
+
+	* A file is written beside itself under a temporary name, pushed to
+	  the disk, and renamed over the real one. The system does a rename
+	  in one step, so the file is the old one or the new one and never
+	  part of one. This was the editor's writeFileAtomically.
+	* A file that's there and can't be read as what it should be is
+	  renamed, prefs.json.corrupt-2026-12-05T10-11-12, and said so in the
+	  console, before anything starts fresh. The reader, or we, can look
+	  at what's left of it.  */
+
+function writeFileAtomic (thePath, theData) { //theData: a Buffer or a string. Throws when it can't be written, and then the file that was there is still there, whole
+	const theBuffer = (Buffer.isBuffer (theData)) ? theData : Buffer.from (String (theData));
+	var pathReal = thePath, theMode;
 	try {
-		return (JSON.parse (fs.readFileSync (thePath).toString ()));
+		pathReal = fs.realpathSync (thePath); //a link is written through, not replaced by a file
+		theMode = fs.statSync (pathReal).mode;
+		}
+	catch (err) { //a new file
+		}
+	const pathTemp = pathTool.join (pathTool.dirname (pathReal), "." + pathTool.basename (pathReal) + "." + process.pid + "." + crypto.randomBytes (4).toString ("hex") + ".tmp");
+	try {
+		const fd = fs.openSync (pathTemp, "wx", (theMode === undefined) ? 0o644 : (theMode & 0o777));
+		try {
+			fs.writeSync (fd, theBuffer, 0, theBuffer.length);
+			fs.fsyncSync (fd);
+			}
+		finally {
+			fs.closeSync (fd);
+			}
+		fs.renameSync (pathTemp, pathReal);
 		}
 	catch (err) {
+		try {
+			fs.unlinkSync (pathTemp);
+			}
+		catch (errUnlink) {
+			}
+		throw err;
+		}
+	}
+function setFileAside (thePath) { //a file that can't be read as what it should be: renamed, so what's written next doesn't replace it. Answers the new path, or undefined when it couldn't be renamed
+	const pathAside = thePath + ".corrupt-" + new Date ().toISOString ().substr (0, 19).replace (/:/g, "-");
+	try {
+		fs.renameSync (thePath, pathAside);
+		console.log ("Can't read " + thePath + ", so it was renamed " + pathTool.basename (pathAside) + " and the app starts without it.");
+		return (pathAside);
+		}
+	catch (err) {
+		console.log ("Can't read " + thePath + ", and can't rename it because " + err.message);
+		return (undefined);
+		}
+	}
+function readJsonFile (thePath, theDefault, flSetAside) { //flSetAside: a file that's there and isn't JSON is renamed, see setFileAside. Not for config.json, which is the reader's to mend
+	var jsontext;
+	try {
+		jsontext = fs.readFileSync (thePath).toString ();
+		}
+	catch (err) { //no file, or one we aren't allowed to read
+		return (theDefault);
+		}
+	try {
+		return (JSON.parse (jsontext));
+		}
+	catch (err) {
+		if (flSetAside === true) {
+			setFileAside (thePath);
+			}
 		return (theDefault);
 		}
 	}
 function writeJsonFile (thePath, jstruct) {
 	try {
 		fs.mkdirSync (pathTool.dirname (thePath), {recursive: true});
-		fs.writeFileSync (thePath, JSON.stringify (jstruct, undefined, "\t"));
+		writeFileAtomic (thePath, JSON.stringify (jstruct, undefined, "\t"));
 		return (true);
 		}
 	catch (err) {
@@ -139,7 +213,7 @@ function copyTable (theTable, isName) { //a table from prefs.json with no protot
 	return (theCopy);
 	}
 function readPrefs () {
-	const jstruct = readJsonFile (getPrefsFilePath (), undefined);
+	const jstruct = readJsonFile (getPrefsFilePath (), undefined, true);
 	thePrefs = {prefs: Object.create (null), sites: Object.create (null)};
 	if ((typeof jstruct === "object") && (jstruct !== null)) {
 		thePrefs.prefs = copyTable (jstruct.prefs, isPrefName);
@@ -181,7 +255,60 @@ function setPref (theKey, theValue, theSite) { //theSite: the site's origin, for
 	else {
 		theTable [theKey] = theValue;
 		}
-	return (writeJsonFile (getPrefsFilePath (), thePrefs));
+	return (true);
+	}
+
+/*  12/5/26 by CC -- PREFS.JSON, NOT AT EVERY TICK OF A SLIDER. A pref
+	that's set is in memory at once, and the whole file is written. A
+	slider being dragged sets its pref at every step, dozens a second
+	(the Width and Line height sliders, a range in Preferences), and each
+	was a write of the whole file; now that a write waits for the disk to
+	have it, that's a drag that stutters. So: a pref set when nothing's
+	been written for a moment is written right then, as before. One set
+	sooner than that after a write waits for the moment to be up, and
+	everything set meanwhile goes in the one write. Whoever asked is
+	answered when the file has it (the window's bonbon.prefs.set is a
+	promise for that), and what's waiting is written when the app
+	quits.  */
+
+const msBetweenPrefsWrites = 200;
+var whenPrefsWritten = 0, timerPrefsWrite, prefsWaiters = [], flQuitting = false;
+
+function writePrefsNow () { //answers true when the file has them
+	clearTimeout (timerPrefsWrite);
+	timerPrefsWrite = undefined;
+	const flWritten = writeJsonFile (getPrefsFilePath (), thePrefs);
+	whenPrefsWritten = Date.now ();
+	const theWaiters = prefsWaiters;
+	prefsWaiters = [];
+	theWaiters.forEach (function (resolve) {
+		resolve (flWritten);
+		});
+	return (flWritten);
+	}
+function savePrefs () { //true when they're written, a promise for that when the write is a moment off
+	const ctMs = whenPrefsWritten + msBetweenPrefsWrites - Date.now ();
+	if (flQuitting || ((timerPrefsWrite === undefined) && ((ctMs <= 0) || (ctMs > msBetweenPrefsWrites)))) { //the second test: the clock was set back
+		return (writePrefsNow ());
+		}
+	if (timerPrefsWrite === undefined) {
+		timerPrefsWrite = setTimeout (writePrefsNow, ctMs);
+		}
+	return (new Promise (function (resolve) {
+		prefsWaiters.push (resolve);
+		}));
+	}
+function prefsQuitting () { //the app is going: what's waiting is written, and from here on every set is written as it comes (the window's last words, windowWillClose, arrive after this)
+	flQuitting = true;
+	if (timerPrefsWrite !== undefined) {
+		writePrefsNow ();
+		}
+	}
+function setPrefAndSave (theKey, theValue, theSite) { //false when it's refused; otherwise true, or a promise for true, when it's in the file
+	if (setPref (theKey, theValue, theSite) === false) {
+		return (false);
+		}
+	return (savePrefs ());
 	}
 
 function setConfigValue (theKey, theValue) { //one of the values in config.json the Preferences panel shows: changed for this run, and in the file in the data folder, where everything else stays as the reader has it
@@ -215,12 +342,14 @@ function getFeatureContext (theFeature) { //what a feature's main.js is called w
 		getMainWindow: options.getMainWindow,
 		folder: theFeature.folder, //the feature's folder in the app
 		dataFolder: folderData, //its folder in the data folder, made when it first writes
-		readJson: function (fname, theDefault) {
-			return (readJsonFile (getDataPath (fname), theDefault));
+		readJson: function (fname, theDefault) { //12/5/26 by CC -- a file that's there and isn't JSON is renamed first, so the feature's next writeJson doesn't replace it; see ALL OF A FILE OR NONE OF IT
+			return (readJsonFile (getDataPath (fname), theDefault, true));
 			},
 		writeJson: function (fname, jstruct) {
 			return (writeJsonFile (getDataPath (fname), jstruct));
 			},
+		writeFileAtomic: writeFileAtomic, //12/5/26 by CC -- (thePath, a Buffer or a string): any file of the feature's that isn't JSON, written whole or not at all; it throws as fs.writeFileSync does
+		setFileAside: setFileAside, //12/5/26 by CC -- (thePath): a file of the feature's that can't be read as what it should be is renamed, not written over
 		handle: function (theName, theFunction) { //the feature's renderer calls it with bonbon.invoke ("slug.theName", ...); what the function answers, or a promise for it, is what invoke's promise resolves to
 			theHandlers [theFeature.slug + "." + theName] = theFunction;
 			},
@@ -231,7 +360,7 @@ function getFeatureContext (theFeature) { //what a feature's main.js is called w
 			return ((thePrefs.prefs [theKey] === undefined) ? theDefault : thePrefs.prefs [theKey]);
 			},
 		setPref: function (theKey, theValue) { //the shell is told, so prefs.onChange fires there; false when the key is one a pref can't have
-			if (setPref (theKey, theValue) === false) {
+			if (setPrefAndSave (theKey, theValue) === false) {
 				return (false);
 				}
 			options.sendCommand ("prefChanged", {key: theKey, value: theValue});
@@ -493,6 +622,8 @@ function setCommands (theList) { //from the shell, each time a feature registers
 
 function init (theOptions) {
 	options = theOptions;
+	options.app.on ("before-quit", prefsQuitting); //12/5/26 by CC -- see PREFS.JSON, NOT AT EVERY TICK OF A SLIDER
+	options.app.on ("will-quit", prefsQuitting);
 	readPrefs ();
 	theFeatures = findFeatures ();
 	startFeatures ();
@@ -509,7 +640,7 @@ ipcMain.handle ("mdBrowser.getPrefs", function (event) {
 	});
 
 ipcMain.handle ("mdBrowser.setPref", function (event, theKey, theValue, theSite) {
-	return (setPref (theKey, theValue, (theSite === null) ? undefined : theSite)); //false when the key or the site isn't one a pref can have
+	return (setPrefAndSave (theKey, theValue, (theSite === null) ? undefined : theSite)); //false when the key or the site isn't one a pref can have
 	});
 
 ipcMain.handle ("mdBrowser.setConfigValue", function (event, theKey, theValue) {
@@ -528,6 +659,8 @@ ipcMain.handle ("mdBrowser.featureInvoke", function (event, theChannel, ...theAr
 	});
 
 exports.init = init;
+exports.writeFileAtomic = writeFileAtomic; //12/5/26 by CC -- for main.js, whose own files (the tabs, the bookmarks, the history) are written the same way
+exports.setFileAside = setFileAside;
 exports.addToMenu = addToMenu;
 exports.windowCreated = windowCreated;
 exports.pageFetched = pageFetched;

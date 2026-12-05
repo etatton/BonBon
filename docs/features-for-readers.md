@@ -40,7 +40,7 @@ View > Table of Contents. For a site that has a table of contents, the whole sit
 
 ### Link previews
 
-Rest the mouse on a link for a moment and a small card says where it goes: the page's title, its author and date, and how it starts. A link to a web page that isn't Markdown says it will open in your other browser. Nothing to press, and Preferences can turn it off.
+Rest the mouse on a link for a moment and a small card says where it goes: the page's title, its author and date, and how it starts. A link to a web page that isn't Markdown says it will open in your other browser. Nothing to press, and Preferences can turn it off. It's for links to pages on the site you're reading; to have it for links to other sites too, which means asking those sites for the page while you're only pointing, turn off Only for links on the same site in Preferences.
 
 ### Turning pages
 

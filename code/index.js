@@ -239,7 +239,7 @@ function followLink (theTab, theUrl, flNewTab) { //11/5/26 by CC -- a click on a
 			loadUrl (theTab, urlToLoad, false, false, true); //11/12/26 by CC -- flFromLink: an HTML page reached by a click goes to the reader's browser
 			}
 		}
-	if (isLocalFileUrl (theUrl) && !isLocalFileUrl (theTab.url)) { //11/27/26 by CC -- a page on the web can't open a file on the reader's disk; a local page can link to its neighbors
+	if (isLocalFileUrl (theUrl) && (theTab.url !== undefined) && !isLocalFileUrl (theTab.url)) { //11/27/26 by CC -- a page on the web can't open a file on the reader's disk; a local page can link to its neighbors. 12/5/26 by CC -- an empty tab has no page from the web in it, only what the app drew, so a link there is the app's own: Continue Reading's list of the reader's files, or a file dropped on the window. One of the app's pages at bonbon:// (the River) is full of the web's words, and is still refused
 		alertDialog ("Can't open " + encodeXml (theUrl) + " because a page on the web can't link to a file on your computer.");
 		return;
 		}

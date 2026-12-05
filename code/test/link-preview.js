@@ -10,6 +10,9 @@
 		xvfb-run -a node test/link-preview.js  */
 
 const pathTool = require ("path");
+const fs = require ("fs");
+const os = require ("os");
+const urlTool = require ("url");
 const http = require ("http");
 const harness = require ("./harness.js");
 
@@ -21,7 +24,7 @@ function sleep (ctMilliseconds) {
 		}));
 	}
 
-function startOtherServer (urlMarkdownCopy) { //12/5/26 by CC -- a promise for {origin, requests, close}: a second server, for the answers the fixtures' server can't give: HTML at an address with no extension, a page that's slow to come, and a very long one
+function startOtherServer (urlMarkdownCopy, urlFileCopy) { //12/5/26 by CC -- a promise for {origin, requests, close}: a second server, for the answers the fixtures' server can't give: HTML at an address with no extension, a page that's slow to come, and a very long one
 	const theRequests = [];
 	const theServer = http.createServer (function (req, res) {
 		const theUrl = new URL (req.url, "http://localhost");
@@ -35,6 +38,9 @@ function startOtherServer (urlMarkdownCopy) { //12/5/26 by CC -- a promise for {
 			}
 		else if (theUrl.pathname === "/twinned") { //a web page that names its Markdown copy
 			respond (200, "text/html; charset=utf-8", "<html><head><title>Twinned</title><link rel=\"alternate\" type=\"text/markdown\" href=\"" + urlMarkdownCopy + "\"></head><body><p>The HTML of it.</p></body></html>");
+			}
+		else if (theUrl.pathname === "/twinfile") { //12/5/26 by CC -- a web page that names a file on the reader's disk as its Markdown copy
+			respond (200, "text/html; charset=utf-8", "<html><head><title>After a file</title><link rel=\"alternate\" type=\"text/markdown\" href=\"" + urlFileCopy + "\"></head><body><p>The HTML of it.</p></body></html>");
 			}
 		else if (theUrl.pathname === "/folder/") { //Markdown at an address that doesn't say so
 			respond (200, "text/markdown; charset=utf-8", "# A folder's page\n\nThe words of the page a folder's address is answered with.\n");
@@ -83,7 +89,11 @@ function startOtherServer (urlMarkdownCopy) { //12/5/26 by CC -- a promise for {
 harness.runTest ("link-preview", async function () {
 	const theApp = await harness.launchApp ({env: {TZ: "America/Los_Angeles"}}); //12/5/26 by CC -- west of Greenwich, where a day with no time was shown as the day before
 	const thePage = theApp.page;
-	const otherServer = await startOtherServer (theApp.server.origin + "/link-preview/plain.md");
+	const folderSecret = fs.mkdtempSync (pathTool.join (os.tmpdir (), "bonbon-link-preview-secret-")); //12/5/26 by CC -- a file of the reader's own, which no page on the web may get a card to read
+	const pathSecret = pathTool.join (folderSecret, "secret.md");
+	fs.writeFileSync (pathSecret, "---\ntitle: SECRET-LOCAL-TITLE\n---\n\nsecret-local-words in a private note.\n");
+	const urlSecret = urlTool.pathToFileURL (pathSecret).href;
+	const otherServer = await startOtherServer (theApp.server.origin + "/link-preview/plain.md", urlSecret);
 	function countOtherRequests (thePath) {
 		return (otherServer.requests.filter (function (theRequest) {
 			return (theRequest.path === thePath);
@@ -182,6 +192,10 @@ harness.runTest ("link-preview", async function () {
 		}
 	try {
 		await harness.waitForPage (theApp, {text: "Welcome to the BonBon test site"});
+		harness.assert ((await harness.evaluate (theApp, function () {
+			return (bonbon.prefs.get ("link-preview.flSameSiteOnly"));
+			})) === true, "12/5/26: Only for links on the same site should be on until the reader turns it off.");
+		await harness.setPref (theApp, "link-preview.flSameSiteOnly", false); //most of what follows is about links to anywhere; the pref has its own part below, from its default
 
 		//the home page: an ordinary link, before anything else, for the first picture
 		const linkWelcomeHome = ".divPage a[href$='2026/11/02/welcome.md']";
@@ -336,6 +350,7 @@ harness.runTest ("link-preview", async function () {
 		await addLinks ({
 			webpage: otherServer.origin + "/webpage",
 			twinned: otherServer.origin + "/twinned",
+			twinfile: otherServer.origin + "/twinfile",
 			folder: otherServer.origin + "/folder/",
 			picky: otherServer.origin + "/picky",
 			big: otherServer.origin + "/big.md#part-150",
@@ -354,6 +369,19 @@ harness.runTest ("link-preview", async function () {
 		theCard = await restOn (".aLinkPreviewTest[data-name='twinned']");
 		harness.assert (theCard.title === "A plain page", "an HTML page that names its Markdown copy should show the copy, not " + JSON.stringify (theCard) + ".");
 		harness.assert (countOtherRequests ("/twinned") === 1, "and be asked for once.");
+		//12/5/26 by CC -- a page that names a file on the reader's disk as its copy: the file isn't read, and the card is a web page's
+		const theTwinFileAnswer = await harness.evaluate (theApp, function (theUrl) {
+			return (bonbon.invoke ("link-preview.getPreview", theUrl));
+			}, otherServer.origin + "/twinfile?asked=1");
+		harness.assert (JSON.stringify (theTwinFileAnswer).indexOf ("SECRET") === -1 && JSON.stringify (theTwinFileAnswer).indexOf ("secret-local-words") === -1, "a page that names a file: address as its Markdown copy shouldn't get the file read: " + JSON.stringify (theTwinFileAnswer));
+		harness.assert ((theTwinFileAnswer.flOk === true) && (theTwinFileAnswer.kind === "html") && (theTwinFileAnswer.url.indexOf ("/twinfile") !== -1) && (theTwinFileAnswer.html === undefined), "it should be answered as the web page it is: " + JSON.stringify (theTwinFileAnswer));
+		theCard = await restOn (".aLinkPreviewTest[data-name='twinfile']");
+		harness.assert ((theCard.note === "Opens in your other browser") && (theCard.text === undefined) && (theCard.title.indexOf ("/twinfile") !== -1), "and its card should be a web page's, with nothing from the file: " + JSON.stringify (theCard));
+		const pageRequests = require ("../pageRequests.js");
+		["file:///etc/passwd", urlSecret, "ftp://example.com/a.md", "javascript:alert(1)", "data:text/markdown,hello"].forEach (function (theHref) {
+			harness.assert (pageRequests.getMarkdownTwinUrl ("<html><head><link rel=\"alternate\" type=\"text/markdown\" href=\"" + theHref + "\"></head><body></body></html>", "https://example.com/page.html") === undefined, "getMarkdownTwinUrl shouldn't answer a copy at " + theHref + ".");
+			});
+		harness.assert (pageRequests.getMarkdownTwinUrl ("<html><head><link rel=\"alternate\" type=\"text/markdown\" href=\"page.md\"></head><body></body></html>", "https://example.com/a/page.html") === "https://example.com/a/page.md", "a copy on the web is still a copy.");
 		theCard = await restOn (".aLinkPreviewTest[data-name='folder']");
 		harness.assert ((theCard.title === "A folder's page") && (theCard.text.indexOf ("The words of the page a folder's address") === 0), "Markdown at an address with no extension should get its card, not " + JSON.stringify (theCard) + ".");
 		harness.assert (countOtherRequests ("/folder/") === 2, "for two requests, the look and the page, not " + countOtherRequests ("/folder/") + ".");
@@ -454,13 +482,17 @@ harness.runTest ("link-preview", async function () {
 			bonbon.showPreferences ();
 			});
 		harness.assert ((await thePage.locator (".inputPref[data-key='link-preview.flOn']").isChecked ()) === true, "the previews' checkbox should be in Preferences, and on.");
-		harness.assert ((await thePage.locator (".inputPref[data-key='link-preview.flSameSiteOnly']").isChecked ()) === false, "the same-site checkbox should be in Preferences, and off.");
+		harness.assert ((await thePage.locator (".inputPref[data-key='link-preview.flSameSiteOnly']").isChecked ()) === false, "the same-site checkbox should be in Preferences, and off, as the test set it.");
+		await harness.setPref (theApp, "link-preview.flSameSiteOnly", undefined); //12/5/26 by CC -- as a new reader has it
+		harness.assert ((await thePage.locator (".inputPref[data-key='link-preview.flSameSiteOnly']").isChecked ()) === true, "the same-site checkbox should be on for a reader who hasn't touched it.");
 		await harness.screenshot (theApp, pathTool.join (folderShots, "09-link-preview-prefs.png"));
+		await thePage.locator (".inputPref[data-key='link-preview.flSameSiteOnly']").uncheck ();
+		harness.assert ((await harness.getPrefs (theApp)).prefs ["link-preview.flSameSiteOnly"] === false, "the checkbox should set the pref.");
 		await thePage.locator (".inputPref[data-key='link-preview.flSameSiteOnly']").check ();
 		await harness.evaluate (theApp, function () {
 			bonbon.hidePreferences ();
 			});
-		harness.assert ((await harness.getPrefs (theApp)).prefs ["link-preview.flSameSiteOnly"] === true, "the checkbox should set the pref.");
+		harness.assert ((await harness.getPrefs (theApp)).prefs ["link-preview.flSameSiteOnly"] === true, "and set it back.");
 		const urlOtherSite = "http://127.0.0.1:" + theApp.server.port + "/about.md?other=1"; //the same server by another name, which makes it another site
 		await thePage.evaluate (function (urlOtherSite) {
 			document.querySelector (".divPage a[href$='/about.md?passing=1']").href = urlOtherSite;
@@ -530,5 +562,6 @@ harness.runTest ("link-preview", async function () {
 	finally {
 		await harness.close (theApp);
 		await otherServer.close ();
+		fs.rmSync (folderSecret, {recursive: true, force: true});
 		}
 	});

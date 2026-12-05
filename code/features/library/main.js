@@ -193,8 +193,7 @@ function writeIndexNow () {
 	try {
 		fs.mkdirSync (context.dataFolder, {recursive: true});
 		const thePath = pathTool.join (context.dataFolder, fnameIndex);
-		fs.writeFileSync (thePath + ".tmp", JSON.stringify (theIndex));
-		fs.renameSync (thePath + ".tmp", thePath); //all of it or none
+		context.writeFileAtomic (thePath, JSON.stringify (theIndex)); //all of it or none
 		}
 	catch (err) {
 		console.log ("The library can't write its index because " + err.message);
@@ -379,7 +378,7 @@ function writePage (id, thePage) { //answers the bytes written, or undefined
 	try {
 		fs.mkdirSync (folderPages, {recursive: true});
 		const jsontext = JSON.stringify (thePage);
-		fs.writeFileSync (getPagePath (id), jsontext);
+		context.writeFileAtomic (getPagePath (id), jsontext); //12/5/26 by CC -- whole or not at all, as the index is
 		return (Buffer.byteLength (jsontext));
 		}
 	catch (err) {

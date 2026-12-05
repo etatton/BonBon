@@ -80,10 +80,38 @@ var mainWindow; //assigned by createWindow
 	config.json says, the test's local server. Neither is set when a
 	person runs the app, and then nothing here does anything. A third,
 	BONBON_FEATURES_FOLDER, is read in featureLoader.js: a folder of
-	features made for a test, loaded after the app's own.  */
+	features made for a test, loaded after the app's own.
 
-if ((process.env.BONBON_DATA_FOLDER !== undefined) && (process.env.BONBON_DATA_FOLDER.length > 0)) {
+	None of the three is heard by the packaged app, the one a reader
+	installs (app.isPackaged): a variable in the environment that moves
+	the data, changes the home page or loads code into the main process
+	is a way for another program to take the app over, and only the
+	tests, which run the app from its folder, have a use for them.  */
+
+const flTestHooks = !app.isPackaged;
+
+if (flTestHooks && (process.env.BONBON_DATA_FOLDER !== undefined) && (process.env.BONBON_DATA_FOLDER.length > 0)) {
 	app.setPath ("userData", pathTool.resolve (process.env.BONBON_DATA_FOLDER)); //before the app is ready, so everything Electron keeps goes there too
+	}
+
+/*  12/5/26 by CC -- ONE COPY OF THE APP. Everything the app and its
+	features remember is a whole file, read once at startup and written
+	whole from memory. Two copies running on one data folder each write
+	what they have, and the one that writes last wins: the library's
+	index loses the other's pages, and one's clearing-out deletes page
+	files the other still lists. Off the Mac that's easy to do, by
+	starting the app twice or clicking a bon:// link, which starts it
+	again. So the app asks the system for a lock, kept in the data folder
+	(which is why this comes after BONBON_DATA_FOLDER above); a second
+	copy doesn't get it, and quits before it has read or written
+	anything. The first is told, with the second's command line: its
+	window comes to the front, and a bon:// address on that line opens in
+	a new tab, see BON:// LINKS. That's also how a bon:// link works on
+	Windows and Linux at all, where open-url never fires.  */
+
+const flOnlyCopy = app.requestSingleInstanceLock ();
+if (!flOnlyCopy) {
+	app.quit ();
 	}
 
 function readConfig () { //10/16/26 by CC -- config.json lives in the data folder, the way Atlantis does it; the one in the app is the seed
@@ -111,7 +139,7 @@ function readConfig () { //10/16/26 by CC -- config.json lives in the data folde
 	catch (err) {
 		console.log ("Can't read " + pathConfig + " because " + err.message);
 		}
-	if ((process.env.BONBON_HOME_URL !== undefined) && (process.env.BONBON_HOME_URL.length > 0)) { //12/5/26 by CC -- a test's home page, see FOR TESTING above
+	if (flTestHooks && (process.env.BONBON_HOME_URL !== undefined) && (process.env.BONBON_HOME_URL.length > 0)) { //12/5/26 by CC -- a test's home page, see FOR TESTING above
 		config.urlHomePage = process.env.BONBON_HOME_URL;
 		}
 	}
@@ -208,7 +236,7 @@ function readTabs () { //answers the saved tabs, or undefined when there are non
 
 function writeTabs (theState) {
 	try {
-		fs.writeFileSync (getTabsFilePath (), JSON.stringify (theState, undefined, "\t"));
+		featureLoader.writeFileAtomic (getTabsFilePath (), JSON.stringify (theState, undefined, "\t")); //12/5/26 by CC -- whole or not at all, as the bookmarks and the history are below; see ALL OF A FILE OR NONE OF IT in featureLoader.js
 		}
 	catch (err) {
 		console.log ("Can't save the tabs because " + err.message);
@@ -244,7 +272,7 @@ function readBookmarks () { //answers the opml text, or undefined when there is 
 
 function writeBookmarks (opmltext) {
 	try {
-		fs.writeFileSync (pathTool.join (app.getPath ("userData"), fnameBookmarks), opmltext);
+		featureLoader.writeFileAtomic (pathTool.join (app.getPath ("userData"), fnameBookmarks), opmltext); //12/5/26 by CC
 		}
 	catch (err) {
 		console.log ("Can't save the bookmarks because " + err.message);
@@ -307,7 +335,7 @@ function readHistory () { //answers the saved list, or an empty one
 
 function writeHistory (theList) {
 	try {
-		fs.writeFileSync (pathTool.join (app.getPath ("userData"), fnameHistory), JSON.stringify (theList, undefined, "\t"));
+		featureLoader.writeFileAtomic (pathTool.join (app.getPath ("userData"), fnameHistory), JSON.stringify (theList, undefined, "\t")); //12/5/26 by CC
 		}
 	catch (err) {
 		console.log ("Can't save the history because " + err.message);
@@ -519,7 +547,7 @@ ipcMain.handle ("mdBrowser.getUrlHistory", function (event) { //10/18/26 by CC
 
 ipcMain.handle ("mdBrowser.saveUrlHistory", function (event, theList) { //10/18/26 by CC
 	if (Array.isArray (theList)) {
-		fs.writeFileSync (pathTool.join (app.getPath ("userData"), fnameUrlHistory), JSON.stringify (theList.slice (0, maxUrlHistory), undefined, "\t"));
+		featureLoader.writeFileAtomic (pathTool.join (app.getPath ("userData"), fnameUrlHistory), JSON.stringify (theList.slice (0, maxUrlHistory), undefined, "\t")); //12/5/26 by CC
 		}
 	});
 
@@ -862,13 +890,38 @@ function openBonUrl (theUrl) {
 		mainWindow.focus ();
 		}
 	}
-app.setAsDefaultProtocolClient ("bon");
+function openBonUrlsIn (theArgs) { //12/5/26 by CC -- off the Mac a bon:// link arrives on the command line, this copy's when the link started the app, or a second copy's, see ONE COPY OF THE APP. Nothing else on the line is looked at
+	if (Array.isArray (theArgs)) {
+		theArgs.forEach (function (theArg) {
+			if ((typeof theArg === "string") && (theArg.toLowerCase ().indexOf ("bon://") === 0) && (theArg.length > "bon://".length)) {
+				openBonUrl (theArg);
+				}
+			});
+		}
+	}
+if (flOnlyCopy) {
+	app.setAsDefaultProtocolClient ("bon");
+	}
 app.on ("open-url", function (event, theUrl) {
 	event.preventDefault ();
 	openBonUrl (theUrl);
 	});
+app.on ("second-instance", function (event, theArgs) { //12/5/26 by CC -- the app was started again: that copy has quit, and this one comes forward with what it was asked to open
+	if (mainWindow !== undefined) {
+		if (mainWindow.isMinimized ()) {
+			mainWindow.restore ();
+			}
+		mainWindow.show ();
+		mainWindow.focus ();
+		}
+	openBonUrlsIn (theArgs);
+	});
 
 app.whenReady ().then (function () {
+	if (!flOnlyCopy) { //12/5/26 by CC -- the second copy: it's on its way out, and touches nothing
+		return;
+		}
+	openBonUrlsIn (process.argv.slice (1));
 	readConfig ();
 	pageRequests.init ({maxRedirects: config.maxRedirects, userAgent: "Markdown Browser/" + app.getVersion (), electronNet: net, flLocalFiles: true}); //11/2/26 by CC -- what the requests need from the app; the demo's server sets its own
 	moveDataFromOldName ();
