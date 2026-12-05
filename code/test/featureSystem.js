@@ -230,7 +230,9 @@ harness.runTest ("feature system", async function () {
 			return (item.label === "Count Words");
 			});
 		harness.assert ((countItem !== undefined) && (countItem.accelerator === "CmdOrCtrl+Shift+9"), "the command should be in the View menu with its key: " + JSON.stringify (viewItems));
-		harness.assert (viewItems [viewItems.indexOf (countItem) - 1].type === "separator", "a line should come before the features' commands in a menu of the app's.");
+		harness.assert (viewItems.slice (0, viewItems.indexOf (countItem)).some (function (item) { //12/5/26 by CC -- not the item just before: the app's own features have commands in the View menu too, and they come first
+			return (item.type === "separator");
+			}), "a line should come before the features' commands in a menu of the app's.");
 		const toolItems = await harness.getMenuItems (theApp, "Tools");
 		harness.assert ((toolItems !== undefined) && (toolItems.length === 1) && (toolItems [0].type === "checkbox") && (toolItems [0].checked === false), "a menu that's named and isn't there should be made: " + JSON.stringify (toolItems));
 		harness.assert ((await harness.getMenuItems (theApp, "Window")) !== undefined, "the Window menu should still be there.");
@@ -311,7 +313,9 @@ harness.runTest ("feature system", async function () {
 		await harness.pressAccelerator (theApp, "CmdOrCtrl+,");
 		await thePage.waitForSelector (".divPrefsPanel");
 		const theSections = await thePage.locator (".divPrefsSectionTitle").allInnerTexts ();
-		harness.assert ((theSections.length === 2) && (theSections [0].toLowerCase () === "general") && (theSections [1].toLowerCase () === "test feature"), "the panel should show the preferences by section: " + JSON.stringify (theSections));
+		harness.assert ((theSections [0].toLowerCase () === "general") && (theSections.filter (function (item) { //12/5/26 by CC -- the app's own features have sections too
+			return (item.toLowerCase () === "test feature");
+			}).length === 1), "the panel should show the preferences by section: " + JSON.stringify (theSections));
 		harness.assert ((await thePage.locator (".divPref[data-key='testfeature.flOn'] .labelPref").innerText ()) === "Turn the test on", "the feature's preference should be in the panel.");
 		harness.assert ((await thePage.locator (".divPref[data-key='testfeature.flOn'] .divPrefDescription").innerText ()) === "A checkbox the test clicks.", "with its description.");
 		harness.assert ((await thePage.inputValue (".inputPref[data-key='testfeature.name']")) === "Bull Mancuso", "the panel should show the pref's value.");

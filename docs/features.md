@@ -54,6 +54,7 @@ A tab is the shell's own object: `url`, `title`, `frontMatter`, `source`, `kind`
 * `bonbon.updateChromeHeight ()` -- call it after you show, hide or add to the chrome (`.divChrome`): `--chromeHeight` is measured again. The shell sets it on the root element itself, so a rule in your style.css can't.
 * `bonbon.wireLinks (container)` -- makes the `a` elements in something you drew load in the tab, as the page's do. Call it for every link you draw. A link that was missed is still caught: a click on it is followed as a wired link's is, and the app won't let the window itself go to any address (see The window stays put).
 * `bonbon.getConfig ()` (config.json), `bonbon.getStylesheetName ()`, `bonbon.features` (the slugs found).
+* `bonbon.getStylesheets ()` -- `[{name, title}]`, the stylesheets in the reader's folder. `bonbon.setStylesheet (name)` -- chooses one, as a pill in the panel does but with no fade: the column is blank until it's in. A promise, false when there's none by that name. Its `stylesheetChanged` has `flByFeature: true`, so a listener can tell it from the reader's own choice.
 
 ### Commands
 

@@ -718,6 +718,67 @@ function startFeatureApi () {
 		return (true);
 		}
 
+	function getStylesheets () { //12/5/26 by CC -- the stylesheets in the reader's folder, as the panel last listed them: [{name, title}]
+		return (theStylesheets.map (function (item) {
+			return ({name: item.name, title: item.title});
+			}));
+		}
+	function setStylesheet (theName) { //12/5/26 by CC -- a feature chooses the stylesheet, as a pill in the panel does but with no fade: a promise, true when it's in, false when there's none by that name
+
+		/*  For a feature that picks the stylesheet by where the reader
+			is, when a page is shown. The column is blank from the call
+			until the stylesheet and its fonts are in, the way it is for
+			a pill, so the page is drawn once, in the new one. A file on
+			the reader's disk doesn't send the load event, so the link's
+			sheet is watched too; see switchStylesheet in index.js.  */
+
+		if (getStylesheet (theName) === undefined) {
+			return (Promise.resolve (false));
+			}
+		if (theName === nameStylesheet) {
+			return (Promise.resolve (true));
+			}
+		const theOldSheet = linkStylesheet.sheet;
+		nameStylesheet = theName;
+		document.body.classList.add ("stylesheetSwitching");
+		applyStylesheet (false);
+		return (new Promise (function (resolve) {
+			var flLoaded = false, flShown = false;
+			function showPage () {
+				if (!flShown) {
+					flShown = true;
+					if (nameStylesheet === theName) { //no other was chosen while this one loaded; the last one asked for shows the page
+						document.body.classList.remove ("stylesheetSwitching");
+						fire ("stylesheetChanged", {name: theName, flByFeature: true});
+						}
+					resolve (true);
+					}
+				}
+			function stylesheetLoaded () {
+				if (!flLoaded) {
+					flLoaded = true;
+					clearInterval (theWatcher);
+					balancePageArrows ();
+					requestAnimationFrame (function () {
+						document.fonts.ready.then (showPage);
+						});
+					}
+				}
+			const theWatcher = setInterval (function () {
+				const theSheet = linkStylesheet.sheet;
+				if ((theSheet !== null) && (theSheet !== theOldSheet)) {
+					stylesheetLoaded ();
+					}
+				}, 10);
+			linkStylesheet.addEventListener ("load", stylesheetLoaded, {once: true});
+			linkStylesheet.addEventListener ("error", stylesheetLoaded, {once: true});
+			setTimeout (function () {
+				clearInterval (theWatcher);
+				showPage ();
+				}, 3000);
+			}));
+		}
+
 	function catchUnwiredLinks () {
 
 		/*  A link in the shell is supposed to be wired, wireLinks in
@@ -865,6 +926,7 @@ function startFeatureApi () {
 		getStylesheetName: function () { //"basic", "book"...
 			return (nameStylesheet);
 			},
+		getStylesheets, setStylesheet, //12/5/26 by CC
 		loadUrl: apiLoadUrl,
 		followLink: apiFollowLink,
 		goBack: function () { //the tab's own history, as the arrows in the address bar
