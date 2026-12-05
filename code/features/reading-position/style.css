@@ -1,0 +1,125 @@
+/* reading-position -- 12/5/26 by CC -- the list an empty tab shows, Continue reading and Recently finished, and the Clear button in the Preferences panel. The list is in the page, so it takes the stylesheet's font and colors: everything here is drawn in the text's own color, thinned, and it's right in the dark stylesheets without knowing about them */
+
+.divReadingPosition {
+	margin: 1.2em 0 2em 0;
+	}
+.divReadingPositionGroup + .divReadingPositionGroup {
+	margin-top: 2.2em;
+	}
+.divReadingPositionHeading { /* a small label, the Preferences panel's section title */
+	margin: 0 0 0.5em 0;
+	font-size: 0.68em;
+	font-weight: bold;
+	line-height: 1.4;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	opacity: 0.6;
+	}
+.divReadingPositionItem { /* a row: the title and what's under it at the left, the x at the right */
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1em;
+	padding: 0.55em 0;
+	border-top: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+	}
+.divReadingPositionText {
+	min-width: 0;
+	flex: 1;
+	}
+.divReadingPosition .aReadingPositionTitle {
+	display: block;
+	line-height: 1.3;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	}
+.divReadingPositionMeta { /* the site, the bar, how far */
+	display: flex;
+	align-items: center;
+	gap: 0.9em;
+	margin-top: 0.25em;
+	font-size: 0.72em;
+	line-height: 1.4;
+	}
+.divReadingPositionSite {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	opacity: 0.65;
+	}
+.divReadingPositionBar { /* thin, and no wider than it needs to be to read at a glance */
+	flex: none;
+	width: 7em;
+	height: 3px;
+	border-radius: 2px;
+	background-color: color-mix(in srgb, currentColor 16%, transparent);
+	overflow: hidden;
+	}
+.divReadingPositionBarFill {
+	height: 100%;
+	border-radius: 2px;
+	background-color: currentColor;
+	opacity: 0.6;
+	}
+.divReadingPositionPercent {
+	flex: none;
+	opacity: 0.65;
+	white-space: nowrap;
+	}
+.divReadingPosition .buttonReadingPositionRemove { /* faint until the mouse is on the row. 12/5/26 by CC -- a button now, so the keyboard gets to it; it's told not to look like one */
+	flex: none;
+	margin: 0;
+	padding: 0.4em;
+	border: 0;
+	border-radius: 3px;
+	background: none;
+	box-shadow: none;
+	color: inherit;
+	font-family: inherit;
+	font-size: 0.7em;
+	line-height: 1;
+	opacity: 0.25;
+	cursor: pointer;
+	}
+.divReadingPositionItem:hover .buttonReadingPositionRemove {
+	opacity: 0.6;
+	}
+.divReadingPosition .buttonReadingPositionRemove:hover, .divReadingPosition .buttonReadingPositionRemove:focus-visible {
+	opacity: 1;
+	}
+.divReadingPosition .buttonReadingPositionRemove:focus { /* the ring only when the keyboard brought it here */
+	outline: none;
+	}
+.divReadingPosition .buttonReadingPositionRemove:focus-visible {
+	outline: 2px solid currentColor;
+	outline-offset: 1px;
+	}
+
+.divPrefsBox .buttonReadingPositionClear { /* the panel's own look: its select, as a button */
+	margin: 0;
+	padding: 4px 12px;
+	font-family: inherit;
+	font-size: 13px;
+	line-height: normal;
+	color: #222;
+	background-color: white;
+	border: 1px solid #bbb;
+	border-radius: 4px;
+	box-shadow: none;
+	cursor: pointer;
+	}
+.divPrefsBox .buttonReadingPositionClear:hover {
+	background-color: #f4f4f4;
+	}
+.divPrefsBox .buttonReadingPositionClear:focus {
+	border-color: #4a90d9;
+	outline: none;
+	}
+.divPrefsBox .buttonReadingPositionClear:disabled {
+	color: #aaa;
+	border-color: #ddd;
+	background-color: white;
+	cursor: default;
+	}
