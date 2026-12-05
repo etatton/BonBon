@@ -110,6 +110,7 @@ function startFeatureApi () {
 		fire ("pageShown", getPageInfo (theTab));
 		}
 	function pageLoaded (theTab, flFromHistory, flKeepPlace) { //index.js, in loadUrl, when a page has arrived in a tab and is about to be drawn, if the tab is the one in front
+		noteHistoryPlace (theTab); //12/5/26 by CC -- see guardLeaving
 		const theInfo = getPageInfo (theTab);
 		theInfo.flFromHistory = flFromHistory === true; //back, forward, reload or a tab restored at startup
 		theInfo.flKeepPlace = flKeepPlace === true; //a reload the site's update socket asked for
@@ -811,6 +812,99 @@ function startFeatureApi () {
 		return ("bonbon://" + theName);
 		}
 
+	function setPage (theTab, thePage) { //12/5/26 by CC -- a feature puts a page it had the app convert in a tab, in place of the one there: thePage is {frontMatter, html, source}, the shape getPage answers with. It goes through what a loaded page goes through, the macros and, when the tab is in front, showCurrentTab, so pictures are captioned and floated and pageShown fires. The address and the history stay as they are. For an editor's preview
+		if ((theTab === undefined) || (theTab.url === undefined) || (thePage === undefined) || (thePage === null) || (typeof thePage.html !== "string")) {
+			return (false);
+			}
+		const theFrontMatter = ((typeof thePage.frontMatter === "object") && (thePage.frontMatter !== null)) ? thePage.frontMatter : {};
+		theTab.html = expandMacros (thePage.html, theFrontMatter, theTab.url);
+		theTab.source = thePage.source;
+		theTab.frontMatter = theFrontMatter;
+		theTab.kind = undefined;
+		theTab.title = (theFrontMatter.title !== undefined) ? theFrontMatter.title : theTab.url; //as loadUrl names it
+		if (theTab === currentTab ()) {
+			theTab.scrollY = window.scrollY; //the reader stays where they were
+			showCurrentTab ();
+			}
+		else {
+			buildTabBar ();
+			}
+		return (true);
+		}
+
+	var theLeaveGuards = []; //12/5/26 by CC -- what addLeaveGuard was given
+	function addLeaveGuard (theFunction) { //12/5/26 by CC -- theFunction ({tab, urlNext, flClosing, flFromHistory}, proceed) is asked before a tab with a page in it loads another (a reload too) or closes. When it answers true the tab stays as it is, and the feature calls proceed () later if the reader says to go on (unsaved changes, say). Not asked when the window closes: that's the window's own beforeunload
+		theLeaveGuards.push (theFunction);
+		}
+	function mayLeave (theTab, urlNext, flFromHistory, proceed) { //false when a guard is holding the tab
+		if ((theTab === undefined) || (theTab.url === undefined)) {
+			return (true);
+			}
+		const theInfo = {tab: theTab, urlNext, flClosing: urlNext === undefined, flFromHistory: flFromHistory === true};
+		return (!theLeaveGuards.some (function (theFunction) {
+			try {
+				return (theFunction (theInfo, proceed) === true);
+				}
+			catch (err) {
+				reportError ("A feature's leave guard failed", err);
+				return (false);
+				}
+			}));
+		}
+	var theHistoryPlaces = new WeakMap (); //12/5/26 by CC -- tab -> the ixHistory of the page it's showing, noted here because Back and Forward move ixHistory before they ask for the page
+	function noteHistoryPlace (theTab) {
+		if ((typeof theTab === "object") && (theTab !== null)) {
+			theHistoryPlaces.set (theTab, theTab.ixHistory);
+			}
+		}
+	function guardLeaving () { //start: the shell's loadUrl and closeTab ask the guards first. Done here, around the shell's own functions, so index.js isn't edited; every caller there reaches them by these names
+		const loadUrlUnguarded = loadUrl, closeTabUnguarded = closeTab;
+		loadUrl = function (theTab, theUrl, flFromHistory, ...theRest) {
+
+			/*  12/5/26 by CC -- goBack and goForward change the tab's
+				ixHistory and then call this. If a guard holds the tab,
+				and the reader says Cancel, the tab would be left showing
+				one page with its history pointing at another: the arrows
+				wrong, the next Back skipping a page, and tabs.json saying
+				to reopen the wrong one. So while the guards are asked
+				ixHistory is put back to the page that's showing, and it
+				moves again only when the load goes ahead.  */
+
+			const flTab = (typeof theTab === "object") && (theTab !== null);
+			const ixAsked = (flTab) ? theTab.ixHistory : undefined, ixShown = (flTab) ? theHistoryPlaces.get (theTab) : undefined;
+			const flMoved = (flFromHistory === true) && (ixShown !== undefined) && (ixShown !== ixAsked);
+			function proceed () {
+				if (flMoved) {
+					theTab.ixHistory = ixAsked;
+					}
+				loadUrlUnguarded (theTab, theUrl, flFromHistory, ...theRest);
+				noteHistoryPlace (theTab);
+				}
+			if (theLeaveGuards.length === 0) {
+				proceed ();
+				return;
+				}
+			if (flMoved) {
+				theTab.ixHistory = ixShown;
+				}
+			if (mayLeave (theTab, fixUrl (String (theUrl)), flFromHistory, proceed)) {
+				proceed ();
+				}
+			};
+		closeTab = function (ix) {
+			const theTab = tabs [ix];
+			function proceed () {
+				const ixNow = tabs.indexOf (theTab); //the tabs may have moved while the reader was asked
+				if (ixNow !== -1) {
+					closeTabUnguarded (ixNow);
+					}
+				}
+			if ((theLeaveGuards.length === 0) || mayLeave (theTab, undefined, false, proceed)) {
+				closeTabUnguarded (ix);
+				}
+			};
+		}
+
 	function catchUnwiredLinks () {
 
 		/*  A link in the shell is supposed to be wired, wireLinks in
@@ -904,6 +998,7 @@ function startFeatureApi () {
 				}
 			});
 		catchUnwiredLinks ();
+		guardLeaving (); //12/5/26 by CC -- see addLeaveGuard
 		window.addEventListener ("beforeunload", windowWillClose); //the shell never goes to another page, see NO NAVIGATION in main.js, so this is the window closing
 		return (window.mdBrowser.getPrefs ().then (function (jstruct) {
 			thePrefs = {prefs: copyTable (jstruct.prefs), sites: copyTable (jstruct.sites)};
@@ -990,6 +1085,7 @@ function startFeatureApi () {
 			},
 		moveTab: apiMoveTab,
 		addInternalPage,
+		setPage, addLeaveGuard, //12/5/26 by CC
 		switchToTab: function (ix) {
 			switchToTab (ix);
 			},

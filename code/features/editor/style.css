@@ -1,0 +1,193 @@
+/*  editor/style.css -- 12/5/26 by CC -- EDIT THIS PAGE: the file's text at the left of the window, the page at the right. Nothing here shows until a page is being edited.
+
+	The pane takes the page's colors from the reader's stylesheet (--bg, --fg, --rule, --surface, --muted and --font-code, which the stylesheets that come with the app all set, in their light and dark forms), so the text beside a dark page is dark too. A stylesheet without them gets the plain colors after the commas.  */
+
+.divEditorPane {
+	display: none;
+	position: fixed;
+	top: var(--chromeHeight, 115px);
+	left: 0;
+	bottom: 0;
+	width: var(--editorWidth, 50vw);
+	z-index: 5; /* under the chrome and its menus, over the page */
+	flex-direction: column;
+	box-sizing: border-box;
+	color: var(--fg, #222);
+	background-color: var(--bg, white);
+	border-right: 1px solid var(--rule, #ccc);
+	}
+.divEditorPane.showing {
+	display: flex;
+	}
+body.editorShowing .divPageArea { /* the page keeps to the rest of the window */
+	margin-left: var(--editorWidth, 50vw);
+	}
+body.editorShowing .divLinkStatus { /* the address of the link under the mouse, at the page's lower left and not over the text */
+	left: var(--editorWidth, 50vw);
+	}
+
+.divEditorHeader { /* the file's name and the two buttons, the find bar's size */
+	flex: none;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 7px 14px 7px 16px;
+	font-family: -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif;
+	font-size: 13px;
+	line-height: 18px;
+	color: var(--muted, #666);
+	background-color: var(--surface, #f6f6f6);
+	border-bottom: 1px solid var(--rule, #ddd);
+	}
+.spanEditorDirty, .spanEditorName, .spanEditorStatus { /* bootstrap floats anything with span in its class */
+	float: none;
+	margin-left: 0;
+	min-height: 0;
+	}
+.spanEditorDirty { /* the dot: there are changes that aren't saved. It keeps its place when it's not showing, so the name doesn't move */
+	visibility: hidden;
+	font-size: 10px;
+	color: #d9822b;
+	}
+.spanEditorDirty.showing {
+	visibility: visible;
+	}
+.spanEditorName {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	color: var(--fg, #222);
+	}
+.spanEditorStatus {
+	flex: 1 1 auto;
+	font-size: 12px;
+	white-space: nowrap;
+	}
+.buttonEditorSave, .buttonEditorClose {
+	flex: none;
+	padding: 2px 4px;
+	font-size: 14px;
+	cursor: pointer;
+	}
+.buttonEditorSave:hover, .buttonEditorClose:hover {
+	color: var(--fg, #222);
+	}
+.buttonEditorSave.disabled {
+	opacity: 0.35;
+	cursor: default;
+	}
+
+.divEditorPane .textareaEditor { /* two classes, so these beat bootstrap's textarea rules */
+	flex: 1 1 auto;
+	display: block;
+	width: 100%;
+	height: auto;
+	min-height: 0;
+	margin: 0;
+	padding: 14px 20px 40vh 16px; /* room under the last line, so it isn't typed at the bottom edge of the window */
+	box-sizing: border-box;
+	resize: none;
+	font-family: var(--font-code, ui-monospace, "SF Mono", Menlo, Consolas, monospace);
+	font-size: var(--editorFontSize, 14px);
+	line-height: 1.55;
+	tab-size: 4;
+	white-space: pre-wrap;
+	overflow-wrap: break-word;
+	overflow-x: hidden;
+	overflow-y: auto;
+	color: var(--fg, #222);
+	background-color: var(--bg, white);
+	border: 0;
+	border-radius: 0;
+	box-shadow: none;
+	outline: none;
+	}
+.divEditorPane .textareaEditor:focus {
+	border: 0;
+	box-shadow: none;
+	outline: none;
+	}
+
+.divEditorDivider { /* the line between the two sides, wider than it looks so it's easy to take hold of */
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	right: -4px;
+	width: 8px;
+	cursor: col-resize;
+	}
+.divEditorDivider:hover, body.editorDragging .divEditorDivider {
+	background-color: rgba(74, 144, 217, 0.35);
+	}
+body.editorDragging {
+	cursor: col-resize;
+	user-select: none;
+	}
+
+.divEditorDialog { /* the editor's questions: the Preferences panel's dimmed window and box, smaller */
+	position: fixed;
+	top: 0;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	z-index: 40;
+	display: flex;
+	align-items: flex-start;
+	justify-content: center;
+	background-color: rgba(0, 0, 0, 0.15);
+	}
+.divEditorDialogBox {
+	width: 420px;
+	max-width: calc(100vw - 48px);
+	margin-top: 110px;
+	padding: 18px 18px 14px 18px;
+	box-sizing: border-box;
+	font-family: Ubuntu, "Helvetica Neue", Helvetica, Arial, sans-serif;
+	font-size: 14px;
+	line-height: 1.4;
+	color: var(--fg, #222); /* the reader's stylesheet's colors, as the pane's are, so the question is dark in a dark one */
+	background-color: var(--surface, white);
+	border: 1px solid var(--rule, #ccc);
+	border-radius: 6px;
+	box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+	}
+.divEditorDialogMessage {
+	overflow-wrap: break-word;
+	}
+.divEditorDialogButtons {
+	display: flex;
+	justify-content: flex-end;
+	gap: 8px;
+	margin-top: 16px;
+	}
+.divEditorDialogBox .buttonEditorDialog {
+	margin: 0;
+	padding: 4px 12px;
+	font-family: inherit;
+	font-size: 13px;
+	line-height: 18px;
+	color: var(--fg, #222);
+	background: var(--bg, white);
+	border: 1px solid var(--rule, #bbb);
+	border-radius: 4px;
+	box-shadow: none;
+	cursor: pointer;
+	}
+.divEditorDialogBox .buttonEditorDialog:hover {
+	background: var(--surface, #f3f3f3);
+	border-color: var(--muted, #999);
+	}
+.divEditorDialogBox .buttonEditorDialog:focus {
+	outline: none;
+	border-color: #4a90d9;
+	box-shadow: 0 0 0 2px rgba(74, 144, 217, 0.25);
+	}
+.divEditorDialogBox .buttonEditorDialog.default {
+	color: white;
+	background: #4a90d9;
+	border-color: #3f7fc2;
+	}
+.divEditorDialogBox .buttonEditorDialog.default:hover {
+	background: #3f7fc2;
+	}
