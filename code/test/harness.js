@@ -174,6 +174,10 @@ async function launchApp (options) { //a promise for theApp: {electronApp, page,
 				from one run to the next
 			env: more environment variables for the app
 			args: more command line arguments for the app
+			beforeWindow: 12/5/26 by CC -- a function called with the
+				Playwright ElectronApplication as soon as the app is
+				running, before its window is waited for; for a test
+				that has to be watching from the start, offline.js say
 
 		The data folder starts with only a config.json, so the app comes
 		up as it does for a new reader, one tab on the home page. The hit
@@ -225,6 +229,9 @@ async function launchApp (options) { //a promise for theApp: {electronApp, page,
 		cwd: folderCode,
 		env: theEnv
 		});
+	if (options.beforeWindow !== undefined) { //12/5/26 by CC
+		await options.beforeWindow (electronApp);
+		}
 	const thePage = await electronApp.firstWindow ();
 	const theApp = {
 		electronApp,

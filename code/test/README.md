@@ -6,10 +6,15 @@ Tests run the real app, with Playwright's Electron driver, against a small local
 
 From the `code` folder, after `npm install`:
 
-	npm test                              # the smoke test
+	npm test                              # the smoke test, then the offline test
 	xvfb-run -a node test/smoke.js        # the same thing; any test runs this way
 
 `xvfb-run` is for a Linux machine with no display; on a Mac it's just `node test/smoke.js`. Playwright must be installed where node can find it (globally, with NODE_PATH pointing there); it isn't one of the app's packages. A test prints `PASS name` or `FAIL name: why`, and exits with 1 when it fails. Screenshots go in `test/output` (not in git), or the folder `BONBON_TEST_SHOTS` names.
+
+## The tests
+
+* `smoke.js` -- the home page is drawn with the chrome around it, a link is followed, an address is typed.
+* `offline.js` -- the app starts and works with no network, and the window's Content Security Policy refuses nothing the app needs. The app is run with every host name but localhost unresolvable and every request it makes is recorded: the only one that tries to leave is the hit counter's. It checks that the libraries, icons and fonts come from `vendor`, then tries what used to come from a server: an XML file's colors, the alert dialog, the bookmarks outline.
 
 ## Writing a feature test
 
@@ -34,7 +39,7 @@ Make `test/myfeature.js`, starting from `smoke.js`:
 ## What the harness gives you
 
 * `startServer ({folder})` -- the fixture site on a free port: `{origin, urlHome, requests, close}`. `requests` lists what the app asked for, `{method, path, accept}`. `/search?q=` is the site's search, `/hello` its hit counter.
-* `launchApp ({server, urlHome, config, dataFolder, env, args})` -- starts a server if you don't pass one, makes a fresh temporary data folder, starts the app: `{page, electronApp, server, dataFolder, consoleMessages, pageErrors}`. `config` sets values in the data folder's config.json, `{flCalendar: true}` say. Pass `dataFolder` to keep one between two launches.
+* `launchApp ({server, urlHome, config, dataFolder, env, args, beforeWindow})` -- starts a server if you don't pass one, makes a fresh temporary data folder, starts the app: `{page, electronApp, server, dataFolder, consoleMessages, pageErrors}`. `config` sets values in the data folder's config.json, `{flCalendar: true}` say. Pass `dataFolder` to keep one between two launches. `beforeWindow (electronApp)` is called as soon as the app is running, before its window is waited for.
 * `waitForPage (theApp, {url, text, timeout})` -- waits until the tab in front has loaded a page whose address ends with `url` (or matches it, a RegExp) and whose text has `text`. Give `text` whenever you can; it's what proves the new page is drawn.
 * `openUrl (theApp, url, options)` -- types the address in the address bar, presses Return, waits. `/path` is on the test's server.
 * `getState (theApp)` -- `{url, title, text, ctTabs, ixCurrentTab, scrollY}`. `getPageText (theApp)` -- the page's text, without the chrome.
