@@ -308,6 +308,8 @@ function startFeatureApi () {
 			});
 		const nameChosen = getPref (keySidebarPanel);
 		var divSidebarPanel, thePanelShown;
+		const elementFocused = theSidebar.contains (document.activeElement) ? document.activeElement : undefined; //12/5/26 by CC -- what had the keyboard in the panel that's about to be drawn again, and whose panel it was. It goes with everything else in the sidebar, so the panel is told, and can give the keyboard to what it draws in its place; see render in docs/features.md. One feature's refreshSidebar took the keyboard from another's panel
+		const namePanelFocused = (elementFocused === undefined) ? undefined : (elementFocused.closest (".divSidebarPanel") || {dataset: {}}).dataset.name;
 		theSidebar.innerHTML = "";
 		theSidebar.style.width = "";
 		document.body.classList.add ("sidebarShowing"); //so a panel is in the window, and can measure itself, while it draws
@@ -320,7 +322,7 @@ function startFeatureApi () {
 				theSidebar.appendChild (divSidebarPanel);
 				var flDrawn = false;
 				try {
-					flDrawn = thePanel.render (divSidebarPanel, theTab) !== false;
+					flDrawn = thePanel.render (divSidebarPanel, theTab, {elementFocused: (thePanel.name === namePanelFocused) ? elementFocused : undefined}) !== false;
 					}
 				catch (err) {
 					reportError ("The " + thePanel.name + " panel's render failed", err);

@@ -530,7 +530,7 @@ function tocTreeDrawTree () { //fill the scroller: the whole outline, or what th
 	theView.divNote.textContent = theNote;
 	theView.divNote.style.display = (theNote.length === 0) ? "none" : "";
 	}
-function tocTreeRender (theContainer, theTab) { //the panel, drawn each time the tab in front is
+function tocTreeRender (theContainer, theTab, theOptions) { //the panel, drawn each time the tab in front is. 12/5/26 by CC -- theOptions.elementFocused: what had the keyboard in the panel this one replaces, when something did
 	if ((bonbon.prefs.get (tocTreeKeyOn) !== true) || (theTab === undefined) || (theTab.toc === undefined) || (theTab.url === undefined)) {
 		return (false);
 		}
@@ -640,7 +640,12 @@ function tocTreeRender (theContainer, theTab) { //the panel, drawn each time the
 			inputFilter.dispatchEvent (new Event ("input"));
 			}
 		});
-	if ((Date.now () - tocTreeWhenRefocus) < 10000) { //Return on a line brought this page
+	const elementFocused = (theOptions === undefined) ? undefined : theOptions.elementFocused; //12/5/26 by CC -- the sidebar was drawn again while the tree or the filter had the keyboard, by another feature's refreshSidebar say (the highlights do it when a page's file is read): it's still theirs
+	if ((elementFocused !== undefined) && elementFocused.classList.contains ("tocTreeFilter")) {
+		inputFilter.focus ({preventScroll: true});
+		inputFilter.setSelectionRange (elementFocused.selectionStart, elementFocused.selectionEnd);
+		}
+	else if ((elementFocused !== undefined) || ((Date.now () - tocTreeWhenRefocus) < 10000)) { //or Return on a line brought this page
 		tocTreeWhenRefocus = 0;
 		divScroller.focus ({preventScroll: true});
 		}
