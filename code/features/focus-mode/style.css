@@ -1,0 +1,53 @@
+/* focus-mode -- 12/5/26 by CC -- the chrome slides up out of the way; the page keeps its column and just starts nearer the top. Nothing changes while focus mode is off */
+
+.divFocusModeHint {
+	position: fixed;
+	left: 50%;
+	bottom: 18px;
+	transform: translateX(-50%);
+	padding: 4px 10px;
+	font-family: -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif;
+	font-size: 12px;
+	color: #fff;
+	background-color: rgba(40, 40, 40, 0.78);
+	border-radius: 12px;
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity 0.4s ease;
+	z-index: 40;
+	}
+.divFocusModeHint.showing {
+	opacity: 1;
+	transition-duration: 0.15s;
+	}
+
+body.focusmodeOn {
+	--chromeHeight: 28px; /* the page starts just below the top edge and the find bar hangs from there; the shell measures the real chrome on the root, this beats it for everything in the body */
+	}
+body.focusmodeOn .divChrome {
+	transform: translateY(-100%);
+	visibility: hidden;
+	transition: transform 0.18s ease, visibility 0s linear 0.18s;
+	}
+body.focusmodeOn.focusmodePeek .divChrome {
+	transform: translateY(0);
+	visibility: visible;
+	transition: transform 0.18s ease, visibility 0s;
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+	}
+body.focusmodeOn .divFindBar { /* above a peeked chrome, so the bar can be seen while it's typed in */
+	z-index: 20;
+	}
+body.focusmodeOn .divSidebar, body.focusmodeOn .divLinkStatus {
+	display: none;
+	}
+body.focusmodeOn.sidebarShowing .page { /* the sidebar's gone, so the text is centered as it is with no sidebar */
+	margin-left: auto;
+	margin-right: auto;
+	}
+
+@media (prefers-reduced-motion: reduce) {
+	.divFocusModeHint, .divFocusModeHint.showing, body.focusmodeOn .divChrome, body.focusmodeOn.focusmodePeek .divChrome {
+		transition: none;
+		}
+	}
