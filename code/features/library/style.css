@@ -1,0 +1,318 @@
+/* library/style.css -- 12/5/26 by CC -- what the library draws: the line above a page that came from the reader's disk, the box in the corner, the question in the middle, and the Library panel. The panel and the boxes are the interface's, white with dark words like Preferences, whatever the page's stylesheet does; the line above the page is in the page, so it takes the stylesheet's own colors, light or dark */
+
+.divLibraryBanner { /* above the page, only when the page is a copy: small, the interface's font, the stylesheet's muted color and rule */
+	display: flex;
+	align-items: baseline;
+	gap: 8px;
+	margin: 0 0 18px 0;
+	padding: 6px 10px;
+	font-family: Ubuntu, "Helvetica Neue", Helvetica, Arial, sans-serif;
+	font-size: 12px;
+	line-height: 1.4;
+	color: var(--muted, #6b7280);
+	background-color: var(--surface, rgba(128, 128, 128, 0.1));
+	border: 1px solid var(--rule, rgba(128, 128, 128, 0.3));
+	border-radius: 4px;
+	}
+.iLibraryBanner {
+	font-size: 11px;
+	}
+.divLibraryBannerText {
+	flex: 1;
+	min-width: 0;
+	}
+.divLibraryBannerRetry {
+	flex: none;
+	color: var(--link, #0b5fb8);
+	text-decoration: underline;
+	cursor: pointer;
+	}
+body.sourceShowing .divLibraryBanner { /* the Markdown button: the text runs the width of the window, and the line with it */
+	margin: 10px 20px;
+	}
+
+.divLibraryStatus, .divLibraryConfirmBox, .divLibraryBox { /* the three-dots menu's box: white, its border, corners and shadow, the dialogs' font, and its own dark words */
+	background-color: white;
+	border: 1px solid #ccc;
+	border-radius: 6px;
+	box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+	font-family: Ubuntu, "Helvetica Neue", Helvetica, Arial, sans-serif;
+	font-size: 14px;
+	line-height: 1.4;
+	color: #222;
+	}
+.buttonLibrary { /* a small quiet button */
+	flex: none;
+	padding: 2px 10px;
+	font-size: 12px;
+	line-height: 18px;
+	color: #444;
+	background-color: white;
+	border: 1px solid #bbb;
+	border-radius: 4px;
+	white-space: nowrap;
+	cursor: pointer;
+	user-select: none;
+	}
+.buttonLibrary:hover {
+	color: #111;
+	background-color: #f0f0f0;
+	}
+.buttonLibrary.hidden {
+	display: none;
+	}
+
+.divLibraryStatus { /* the box in the lower right corner: what was saved, or how far along a site is */
+	position: fixed;
+	right: 16px;
+	bottom: 16px;
+	z-index: 25;
+	width: 340px;
+	max-width: calc(100vw - 32px);
+	padding: 10px 12px;
+	font-size: 13px;
+	box-sizing: border-box;
+	}
+.divLibraryStatusRow {
+	display: flex;
+	align-items: flex-start;
+	gap: 10px;
+	}
+.divLibraryStatusText {
+	flex: 1;
+	min-width: 0;
+	overflow-wrap: anywhere;
+	}
+.buttonLibraryStatusClose {
+	flex: none;
+	margin-top: 3px;
+	font-size: 12px;
+	color: #999;
+	cursor: pointer;
+	}
+.buttonLibraryStatusClose:hover {
+	color: #222;
+	}
+.divLibraryStatusBar {
+	height: 3px;
+	margin-top: 9px;
+	background-color: #e6e6e6;
+	border-radius: 2px;
+	overflow: hidden;
+	}
+.divLibraryStatusBarFill {
+	height: 100%;
+	background-color: #2ea44f; /* the Markdown button's green */
+	transition: width 0.2s;
+	}
+
+.divLibraryConfirm { /* a question, over everything of ours */
+	position: fixed;
+	top: 0;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	z-index: 40;
+	display: flex;
+	align-items: flex-start;
+	justify-content: center;
+	background-color: rgba(0, 0, 0, 0.15);
+	}
+.divLibraryConfirmBox {
+	width: 400px;
+	max-width: calc(100vw - 48px);
+	margin-top: 140px;
+	padding: 18px 18px 14px 18px;
+	box-sizing: border-box;
+	}
+.divLibraryConfirmText {
+	overflow-wrap: anywhere;
+	}
+.divLibraryConfirmButtons {
+	display: flex;
+	justify-content: flex-end;
+	gap: 8px;
+	margin-top: 16px;
+	}
+.divLibraryConfirmButtons .buttonLibrary {
+	padding: 4px 14px;
+	font-size: 13px;
+	}
+.buttonLibrary.buttonLibraryOk {
+	color: white;
+	background-color: #3b7dd8;
+	border-color: #3b7dd8;
+	}
+.buttonLibrary.buttonLibraryOk:hover {
+	color: white;
+	background-color: #2f6cc2;
+	}
+
+.divLibraryPanel { /* the Library: the Preferences panel's place and dimming */
+	position: fixed;
+	top: 0;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	z-index: 30;
+	display: flex;
+	align-items: flex-start;
+	justify-content: center;
+	background-color: rgba(0, 0, 0, 0.15);
+	}
+.divLibraryBox {
+	display: flex;
+	flex-direction: column;
+	width: 640px;
+	max-width: calc(100vw - 48px);
+	max-height: calc(100vh - 120px);
+	margin-top: 70px;
+	}
+.divLibraryHeader {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 12px 18px;
+	border-bottom: 1px solid #ddd;
+	}
+.divLibraryTitle {
+	font-size: 16px;
+	font-weight: bold;
+	}
+.buttonLibraryClose {
+	font-size: 16px;
+	color: #777;
+	cursor: pointer;
+	}
+.buttonLibraryClose:hover {
+	color: #222;
+	}
+.divLibraryTools {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	padding: 10px 18px;
+	border-bottom: 1px solid #eee;
+	}
+.divLibraryBox input.inputLibraryFilter { /* the find bar's box; two classes so it beats bootstrap's input */
+	flex: none;
+	width: 220px;
+	height: auto;
+	margin: 0;
+	padding: 4px 8px;
+	font-family: inherit;
+	font-size: 13px;
+	line-height: normal;
+	color: #222;
+	background-color: white;
+	border: 1px solid #bbb;
+	border-radius: 4px;
+	box-shadow: none;
+	box-sizing: border-box;
+	outline: none;
+	}
+.divLibraryBox input.inputLibraryFilter:focus {
+	border-color: #4a90d9;
+	box-shadow: none;
+	}
+.divLibrarySummary {
+	flex: 1;
+	min-width: 0;
+	font-size: 12px;
+	color: #777;
+	text-align: right;
+	}
+.divLibraryBody {
+	padding: 2px 18px 14px 18px;
+	overflow-y: auto;
+	}
+.divLibraryEmpty {
+	padding: 18px 0 6px 0;
+	font-size: 13px;
+	color: #777;
+	}
+.divLibrarySiteHeader { /* a site: its name in the Preferences panel's small capitals' gray, what it holds, and the way to remove it */
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	margin-top: 12px;
+	padding-bottom: 4px;
+	}
+.divLibrarySiteName {
+	flex: 1;
+	min-width: 0;
+	font-size: 13px;
+	font-weight: bold;
+	color: #444;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	cursor: pointer;
+	}
+.iLibrarySiteCaret {
+	width: 12px;
+	color: #999;
+	}
+.divLibrarySiteFacts {
+	flex: none;
+	font-size: 12px;
+	color: #888;
+	}
+.divLibraryRow { /* a page: the pin, its title, when it was saved, what it takes, and the x */
+	display: flex;
+	align-items: baseline;
+	gap: 10px;
+	padding: 5px 0 5px 12px;
+	border-top: 1px solid #eee;
+	}
+.divLibraryRow:hover {
+	background-color: #f7f7f7;
+	}
+.buttonLibraryPin {
+	flex: none;
+	width: 12px;
+	font-size: 11px;
+	color: #d0d0d0;
+	cursor: pointer;
+	}
+.buttonLibraryPin:hover {
+	color: #888;
+	}
+.buttonLibraryPin.pinned {
+	color: #2ea44f;
+	}
+.divLibraryBox a.aLibraryTitle {
+	flex: 1;
+	min-width: 0;
+	font-size: 14px;
+	color: #222;
+	text-decoration: none;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	}
+.divLibraryBox a.aLibraryTitle:hover {
+	color: #0b5fb8;
+	text-decoration: underline;
+	}
+.divLibraryDate, .divLibrarySize {
+	flex: none;
+	font-size: 12px;
+	color: #888;
+	white-space: nowrap;
+	}
+.divLibrarySize {
+	width: 54px;
+	text-align: right;
+	}
+.buttonLibraryRemove {
+	flex: none;
+	width: 14px;
+	font-size: 11px;
+	color: #bbb;
+	text-align: center;
+	cursor: pointer;
+	}
+.buttonLibraryRemove:hover {
+	color: #c0392b;
+	}

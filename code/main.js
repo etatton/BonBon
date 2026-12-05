@@ -10,6 +10,45 @@ const fs = require ("fs");
 const pathTool = require ("path");
 const pageRequests = require ("./pageRequests.js"); //11/2/26 by CC -- the requests, the charter's rules about what counts as a page, favicons and the table of contents; they were in this file until the demo's server needed the same code
 const pageHandlers = require ("./pageHandlers.js"); //11/19/26 by CC -- page handlers: a folder per file extension in the data folder, each with a handler.js that draws pages of that kind
+/*  12/5/26 by CC -- ONLY THE SHELL ASKS. Everything the app does for a
+	window it does when asked on a channel named mdBrowser.something, and
+	the only page that may ask is the shell, index.html, in the top frame
+	of the main window. Each handler is wrapped here, as it's registered,
+	so a call from any other page or frame is refused before the handler
+	sees it. Nothing but the shell should ever be in that frame, see NO
+	NAVIGATION in createWindow; this is the second lock, for the day the
+	first one fails. It comes before featureLoader.js is loaded, which
+	registers handlers of its own.  */
+
+const pathShell = pathTool.join (__dirname, "index.html");
+const urlShell = require ("url").pathToFileURL (pathShell).href;
+
+function isFromShell (event) {
+	const theFrame = event.senderFrame; //null when the frame that asked is already gone
+	if ((mainWindow === undefined) || (theFrame === null) || (theFrame === undefined)) {
+		return (false);
+		}
+	if ((event.sender !== mainWindow.webContents) || (theFrame !== mainWindow.webContents.mainFrame)) {
+		return (false);
+		}
+	try { //the two are compared as files, so it doesn't matter how each address spells a space or an accent in the path to the app
+		return (pathTool.resolve (require ("url").fileURLToPath (theFrame.url.split ("#") [0].split ("?") [0])) === pathShell);
+		}
+	catch (err) { //not a file's address
+		return (false);
+		}
+	}
+const ipcHandle = ipcMain.handle.bind (ipcMain);
+ipcMain.handle = function (theChannel, theFunction) {
+	ipcHandle (theChannel, function (event, ...theArgs) {
+		if (!isFromShell (event)) {
+			throw new Error ("Only the shell can ask for " + theChannel + ".");
+			}
+		return (theFunction (event, ...theArgs));
+		});
+	};
+
+const featureLoader = require ("./featureLoader.js"); //12/5/26 by CC -- features: a folder per feature in the app's features folder, found at startup; see docs/features.md
 
 var config = {
 	windowWidth: 1000,
@@ -32,6 +71,48 @@ var config = {
 	flCalendar: false //10/17/26 by CC -- the calendar beside the text when the site has a table of contents. 10/18: off by default and gone from the UI (Dave: "reader-hostile"); the code stays for when we come back to it
 	};
 var mainWindow; //assigned by createWindow
+
+/*  12/5/26 by CC -- FOR TESTING. Two environment variables, so a test
+	can run the app without touching the reader's own data folder or
+	the network; see test/harness.js. BONBON_DATA_FOLDER is the data
+	folder to use in place of the system's, a fresh temporary one for
+	each test run. BONBON_HOME_URL is the home page, over what
+	config.json says, the test's local server. Neither is set when a
+	person runs the app, and then nothing here does anything. A third,
+	BONBON_FEATURES_FOLDER, is read in featureLoader.js: a folder of
+	features made for a test, loaded after the app's own.
+
+	None of the three is heard by the packaged app, the one a reader
+	installs (app.isPackaged): a variable in the environment that moves
+	the data, changes the home page or loads code into the main process
+	is a way for another program to take the app over, and only the
+	tests, which run the app from its folder, have a use for them.  */
+
+const flTestHooks = !app.isPackaged;
+
+if (flTestHooks && (process.env.BONBON_DATA_FOLDER !== undefined) && (process.env.BONBON_DATA_FOLDER.length > 0)) {
+	app.setPath ("userData", pathTool.resolve (process.env.BONBON_DATA_FOLDER)); //before the app is ready, so everything Electron keeps goes there too
+	}
+
+/*  12/5/26 by CC -- ONE COPY OF THE APP. Everything the app and its
+	features remember is a whole file, read once at startup and written
+	whole from memory. Two copies running on one data folder each write
+	what they have, and the one that writes last wins: the library's
+	index loses the other's pages, and one's clearing-out deletes page
+	files the other still lists. Off the Mac that's easy to do, by
+	starting the app twice or clicking a bon:// link, which starts it
+	again. So the app asks the system for a lock, kept in the data folder
+	(which is why this comes after BONBON_DATA_FOLDER above); a second
+	copy doesn't get it, and quits before it has read or written
+	anything. The first is told, with the second's command line: its
+	window comes to the front, and a bon:// address on that line opens in
+	a new tab, see BON:// LINKS. That's also how a bon:// link works on
+	Windows and Linux at all, where open-url never fires.  */
+
+const flOnlyCopy = app.requestSingleInstanceLock ();
+if (!flOnlyCopy) {
+	app.quit ();
+	}
 
 function readConfig () { //10/16/26 by CC -- config.json lives in the data folder, the way Atlantis does it; the one in the app is the seed
 
@@ -57,6 +138,9 @@ function readConfig () { //10/16/26 by CC -- config.json lives in the data folde
 		}
 	catch (err) {
 		console.log ("Can't read " + pathConfig + " because " + err.message);
+		}
+	if (flTestHooks && (process.env.BONBON_HOME_URL !== undefined) && (process.env.BONBON_HOME_URL.length > 0)) { //12/5/26 by CC -- a test's home page, see FOR TESTING above
+		config.urlHomePage = process.env.BONBON_HOME_URL;
 		}
 	}
 
@@ -152,7 +236,7 @@ function readTabs () { //answers the saved tabs, or undefined when there are non
 
 function writeTabs (theState) {
 	try {
-		fs.writeFileSync (getTabsFilePath (), JSON.stringify (theState, undefined, "\t"));
+		featureLoader.writeFileAtomic (getTabsFilePath (), JSON.stringify (theState, undefined, "\t")); //12/5/26 by CC -- whole or not at all, as the bookmarks and the history are below; see ALL OF A FILE OR NONE OF IT in featureLoader.js
 		}
 	catch (err) {
 		console.log ("Can't save the tabs because " + err.message);
@@ -188,7 +272,7 @@ function readBookmarks () { //answers the opml text, or undefined when there is 
 
 function writeBookmarks (opmltext) {
 	try {
-		fs.writeFileSync (pathTool.join (app.getPath ("userData"), fnameBookmarks), opmltext);
+		featureLoader.writeFileAtomic (pathTool.join (app.getPath ("userData"), fnameBookmarks), opmltext); //12/5/26 by CC
 		}
 	catch (err) {
 		console.log ("Can't save the bookmarks because " + err.message);
@@ -251,7 +335,7 @@ function readHistory () { //answers the saved list, or an empty one
 
 function writeHistory (theList) {
 	try {
-		fs.writeFileSync (pathTool.join (app.getPath ("userData"), fnameHistory), JSON.stringify (theList, undefined, "\t"));
+		featureLoader.writeFileAtomic (pathTool.join (app.getPath ("userData"), fnameHistory), JSON.stringify (theList, undefined, "\t")); //12/5/26 by CC
 		}
 	catch (err) {
 		console.log ("Can't save the history because " + err.message);
@@ -301,6 +385,8 @@ function buildMenu () {
 			label: app.name,
 			submenu: [
 				{role: "about"},
+				{type: "separator"},
+				{label: "Preferences...", accelerator: "CmdOrCtrl+,", click: function () {sendCommand ("preferences");}}, //12/5/26 by CC -- the panel is the shell's, see featureApi.js
 				{type: "separator"},
 				{role: "quit"}
 				]
@@ -353,7 +439,62 @@ function buildMenu () {
 			},
 		(process.platform === "darwin") ? {role: "windowMenu"} : {label: "Window", submenu: [{role: "minimize"}, {role: "zoom"}]} //11/21/26 by CC -- CTRL+W OFF THE MAC (issue 3, John Evdemon, who found the cause and tested the cure on Windows 11): there Electron's Window menu has a Close item with the same key as Close Tab, and Close won, so Ctrl+W closed the whole window. The Mac's Window menu has no such item and stays as it was
 		];
+	featureLoader.addToMenu (theTemplate); //12/5/26 by CC -- the commands the features registered, each in the menu it named
 	Menu.setApplicationMenu (Menu.buildFromTemplate (theTemplate));
+	}
+
+/*  12/5/26 by CC -- NO NAVIGATION. The main window holds one page for
+	as long as it's open, the shell, and the shell is what has the bridge
+	to the app (preload.js). A page is drawn inside the shell; the window
+	never goes to it. But nothing said so: a link the shell hadn't wired
+	(a feature draws one in a panel and forgets bonbon.wireLinks), or an
+	address dropped on the chrome, took the whole window to that address,
+	and the page that arrived had the bridge. Now the window can't leave.
+	A navigation in the top frame is stopped, whatever asked for it, and
+	the address is handed to the shell to open the way a clicked link
+	opens, so the forgotten link still works. A new window is never made;
+	the address opens in a tab behind this one, a cmd-click's place. A
+	frame inside the shell may only be the PDF viewer's: the blob the
+	shell made for a PDF, and Chromium's own viewer inside it.
+
+	One navigation is the browser's to finish: the Download link on the
+	page for a file that isn't a page (getDownloadHtml in index.js). Its
+	address is one the app just fetched and found to be a file, so it's
+	remembered here, and a navigation to it becomes a download.  */
+
+const idPdfViewerExtension = "mhjfbmdgcfjbbpaeojofohoefgiehjai"; //Chromium's PDF viewer
+var urlsOfFiles = new Set (); //the addresses getPage found to be files to download, this run
+
+function isShellAddress (theUrl) { //http, https or a local file: what a tab can be asked to open
+	return ((typeof theUrl === "string") && /^(https?|file):/i.test (theUrl));
+	}
+function isPdfFrameAddress (theUrl) {
+	return ((theUrl === "about:blank") || (theUrl.indexOf ("blob:file://") === 0) || (theUrl.indexOf ("chrome-extension://" + idPdfViewerExtension + "/") === 0));
+	}
+function lockNavigation (theWebContents, flShell) { //flShell: the main window, whose stopped navigations go to the shell; any other window's are just stopped
+	theWebContents.on ("will-frame-navigate", function (event) { //every frame, the top one included
+		if (!event.isMainFrame) {
+			if (!(flShell && isPdfFrameAddress (event.url))) {
+				event.preventDefault ();
+				}
+			return;
+			}
+		event.preventDefault ();
+		if (flShell) {
+			if (urlsOfFiles.has (event.url)) {
+				theWebContents.downloadURL (event.url);
+				}
+			else if (isShellAddress (event.url) && (event.url.split ("#") [0] !== urlShell)) {
+				sendCommand ("followLink", event.url);
+				}
+			}
+		});
+	theWebContents.setWindowOpenHandler (function (theDetails) {
+		if (flShell && isShellAddress (theDetails.url)) {
+			sendCommand ("openUrlInNewTab", theDetails.url);
+			}
+		return ({action: "deny"});
+		});
 	}
 
 function createWindow () {
@@ -364,6 +505,14 @@ function createWindow () {
 		trafficLightPosition: {x: 14, y: 13},
 		webPreferences: {
 			preload: pathTool.join (__dirname, "preload.js"),
+			sandbox: true, //12/5/26 by CC -- LOCKED DOWN, AND SAID SO. The shell's page runs in Chromium's sandbox, in a world apart from preload.js, with no Node in it, in its workers or its frames, and no webview tag. All of these were Electron's defaults already; they're spelled out so a new version of the engine can't change them under us, and so a reader of this file can see them. preload.js needs only contextBridge and ipcRenderer, which the sandbox allows
+			contextIsolation: true,
+			nodeIntegration: false,
+			nodeIntegrationInWorker: false,
+			nodeIntegrationInSubFrames: false,
+			webSecurity: true,
+			allowRunningInsecureContent: false,
+			webviewTag: false,
 			plugins: true //11/21/26 by CC -- Chromium's PDF viewer, for a PDF shown in a tab
 			}
 		};
@@ -371,6 +520,7 @@ function createWindow () {
 		theOptions.icon = pathTool.join (__dirname, "bonbon.png");
 		}
 	mainWindow = new BrowserWindow (theOptions);
+	lockNavigation (mainWindow.webContents, true); //12/5/26 by CC
 	mainWindow.loadFile ("index.html");
 	mainWindow.on ("closed", function () {
 		mainWindow = undefined;
@@ -397,7 +547,7 @@ ipcMain.handle ("mdBrowser.getUrlHistory", function (event) { //10/18/26 by CC
 
 ipcMain.handle ("mdBrowser.saveUrlHistory", function (event, theList) { //10/18/26 by CC
 	if (Array.isArray (theList)) {
-		fs.writeFileSync (pathTool.join (app.getPath ("userData"), fnameUrlHistory), JSON.stringify (theList.slice (0, maxUrlHistory), undefined, "\t"));
+		featureLoader.writeFileAtomic (pathTool.join (app.getPath ("userData"), fnameUrlHistory), JSON.stringify (theList.slice (0, maxUrlHistory), undefined, "\t")); //12/5/26 by CC
 		}
 	});
 
@@ -420,8 +570,18 @@ ipcMain.handle ("mdBrowser.openSourceWindow", function (event, theUrl, theSource
 		width: 800,
 		height: 700,
 		title: "view-source:" + theUrl,
-		webPreferences: {contextIsolation: true, nodeIntegration: false}
+		webPreferences: { //12/5/26 by CC -- every one of them said, see LOCKED DOWN in createWindow; this window has no preload script, so the page in it can't ask the app for anything
+			sandbox: true,
+			contextIsolation: true,
+			nodeIntegration: false,
+			nodeIntegrationInWorker: false,
+			nodeIntegrationInSubFrames: false,
+			webSecurity: true,
+			allowRunningInsecureContent: false,
+			webviewTag: false
+			}
 		});
+	lockNavigation (sourceWindow.webContents, false); //12/5/26 by CC -- it shows text and goes nowhere
 	sourceWindow.loadURL ("data:text/html;charset=utf-8," + encodeURIComponent (htmltext));
 	});
 
@@ -529,7 +689,7 @@ ipcMain.handle ("mdBrowser.showContextMenu", function (event, theParams) {
 	const theTemplate = [];
 	if (theParams.linkUrl !== undefined) {
 		theTemplate.push ({label: "Open Link in New Tab", click: function () {sendCommand ("openUrlInNewTab", theParams.linkUrl);}});
-		theTemplate.push ({label: "Copy Link Address", click: function () {clipboard.writeText (theParams.linkUrl);}});
+		theTemplate.push ({label: "Copy Link Address", click: function () {setClipboardText (theParams.linkUrl);}});
 		theTemplate.push ({type: "separator"});
 		}
 	theTemplate.push ({label: "View Page Source", click: function () {sendCommand ("viewSource");}});
@@ -541,22 +701,51 @@ ipcMain.handle ("mdBrowser.showContextMenu", function (event, theParams) {
 	gorf2000; Dave: "i expect right click to get a menu"). Chrome's: Cut,
 	Copy, Paste, Paste and Go, Select All.  */
 
+function getClipboardText () { //12/5/26 by CC -- THE CLIPBOARD ANSWERS LATER. In Electron 44 clipboard.readText stopped answering with the text and started answering with a promise for it, the web's way; before that it's the text itself. Promise.resolve takes either. Answers a promise for the text, "" when it can't be read
+	try {
+		return (Promise.resolve (clipboard.readText ()).then (function (theText) {
+			return ((typeof theText === "string") ? theText : "");
+			}, function (err) {
+				return ("");
+				}));
+		}
+	catch (err) {
+		return (Promise.resolve (""));
+		}
+	}
+function setClipboardText (theText) { //12/5/26 by CC -- and writeText answers with a promise too; when the text can't be put there the console says why
+	try {
+		Promise.resolve (clipboard.writeText (theText)).catch (function (err) {
+			console.log ("Can't put the text on the clipboard because " + err.message);
+			});
+		}
+	catch (err) {
+		console.log ("Can't put the text on the clipboard because " + err.message);
+		}
+	}
+
 ipcMain.handle ("mdBrowser.showAddressMenu", function (event) {
-	const theClipboardText = clipboard.readText ().trim ();
-	const theTemplate = [
-		{role: "cut"},
-		{role: "copy"},
-		{role: "paste"},
-		{label: "Paste and Go", enabled: theClipboardText.length > 0, click: function () {sendCommand ("openUrl", theClipboardText);}},
-		{type: "separator"},
-		{role: "selectAll"}
-		];
-	Menu.buildFromTemplate (theTemplate).popup ({window: mainWindow});
+	return (getClipboardText ().then (function (theText) { //12/5/26 by CC -- the menu is built when the clipboard has answered
+		const theClipboardText = theText.trim ();
+		const theTemplate = [
+			{role: "cut"},
+			{role: "copy"},
+			{role: "paste"},
+			{label: "Paste and Go", enabled: theClipboardText.length > 0, click: function () {sendCommand ("openUrl", theClipboardText);}},
+			{type: "separator"},
+			{role: "selectAll"}
+			];
+		if (mainWindow !== undefined) {
+			Menu.buildFromTemplate (theTemplate).popup ({window: mainWindow});
+			}
+		}));
 	});
 
 /*  11/27/26 by CC -- OPEN LOCAL FILE. The system's file dialog; the file
 	chosen opens in a tab, by its file: address. The reading is done in
 	pageRequests.js, see LOCAL FILES there.  */
+
+var folderLastOpened; //12/5/26 by CC -- where Open local file... starts, for this run of the app; assigned when a file is chosen
 
 function openLocalFileCommand () {
 	if (mainWindow === undefined) {
@@ -564,6 +753,7 @@ function openLocalFileCommand () {
 		}
 	dialog.showOpenDialog (mainWindow, {
 		title: "Open local file",
+		defaultPath: folderLastOpened, //12/5/26 by CC -- the folder the last file came from. The system's dialog used to remember that itself; since Electron 43 a dialog that isn't told where to start starts in Downloads every time. Undefined the first time, and then that's where it starts
 		properties: ["openFile"],
 		filters: [
 			{name: "Markdown", extensions: ["md", "markdown"]},
@@ -571,6 +761,7 @@ function openLocalFileCommand () {
 			]
 		}).then (function (theResult) {
 			if (!theResult.canceled && (theResult.filePaths.length > 0)) {
+				folderLastOpened = pathTool.dirname (theResult.filePaths [0]); //12/5/26 by CC
 				sendCommand ("openFile", require ("url").pathToFileURL (theResult.filePaths [0]).href);
 				}
 			});
@@ -623,20 +814,25 @@ function openPdfInSystemViewer (theResult, callback) { //callback (err)
 
 ipcMain.handle ("mdBrowser.getPage", function (event, theUrl, flAsItCame) { //11/21/26: flAsItCame, for View Source, see getPage in pageRequests.js
 	return (new Promise (function (resolve) {
-		pageRequests.getPage (theUrl, function (theResult) {
-			if (theResult.flOk && (theResult.kind === "pdf") && config.flOpenPdfsInSystemViewer && (flAsItCame !== true)) { //11/21/26 by CC
-				openPdfInSystemViewer (theResult, function (err) {
-					if (err) {
-						resolve ({flOk: false, url: theResult.url, status: 0, message: err.message});
-						}
-					else {
-						resolve ({flOk: true, kind: "openedOutside", url: theResult.url});
-						}
-					});
-				}
-			else {
-				pageHandlers.handlePage (theUrl, theResult, resolve); //11/19/26 by CC -- a page that isn't Markdown goes to its handler, if there's one for its extension
-				}
+		pageRequests.getPage (theUrl, function (theFetched) {
+			featureLoader.pageFetched (theUrl, theFetched, flAsItCame === true, function (theResult) { //12/5/26 by CC -- the features' main.js see the answer first, and one can put another in its place, a page it kept for reading offline say; see pageFetched in featureLoader.js
+				if (theResult.flOk && (theResult.kind === "file")) { //12/5/26 by CC -- its Download link is a navigation the window is allowed, see NO NAVIGATION
+					urlsOfFiles.add (theResult.url);
+					}
+				if (theResult.flOk && (theResult.kind === "pdf") && config.flOpenPdfsInSystemViewer && (flAsItCame !== true)) { //11/21/26 by CC
+					openPdfInSystemViewer (theResult, function (err) {
+						if (err) {
+							resolve ({flOk: false, url: theResult.url, status: 0, message: err.message});
+							}
+						else {
+							resolve ({flOk: true, kind: "openedOutside", url: theResult.url});
+							}
+						});
+					}
+				else {
+					pageHandlers.handlePage (theUrl, theResult, resolve); //11/19/26 by CC -- a page that isn't Markdown goes to its handler, if there's one for its extension
+					}
+				});
 			}, flAsItCame === true);
 		}));
 	});
@@ -694,22 +890,49 @@ function openBonUrl (theUrl) {
 		mainWindow.focus ();
 		}
 	}
-app.setAsDefaultProtocolClient ("bon");
+function openBonUrlsIn (theArgs) { //12/5/26 by CC -- off the Mac a bon:// link arrives on the command line, this copy's when the link started the app, or a second copy's, see ONE COPY OF THE APP. Nothing else on the line is looked at
+	if (Array.isArray (theArgs)) {
+		theArgs.forEach (function (theArg) {
+			if ((typeof theArg === "string") && (theArg.toLowerCase ().indexOf ("bon://") === 0) && (theArg.length > "bon://".length)) {
+				openBonUrl (theArg);
+				}
+			});
+		}
+	}
+if (flOnlyCopy) {
+	app.setAsDefaultProtocolClient ("bon");
+	}
 app.on ("open-url", function (event, theUrl) {
 	event.preventDefault ();
 	openBonUrl (theUrl);
 	});
+app.on ("second-instance", function (event, theArgs) { //12/5/26 by CC -- the app was started again: that copy has quit, and this one comes forward with what it was asked to open
+	if (mainWindow !== undefined) {
+		if (mainWindow.isMinimized ()) {
+			mainWindow.restore ();
+			}
+		mainWindow.show ();
+		mainWindow.focus ();
+		}
+	openBonUrlsIn (theArgs);
+	});
 
 app.whenReady ().then (function () {
+	if (!flOnlyCopy) { //12/5/26 by CC -- the second copy: it's on its way out, and touches nothing
+		return;
+		}
+	openBonUrlsIn (process.argv.slice (1));
 	readConfig ();
 	pageRequests.init ({maxRedirects: config.maxRedirects, userAgent: "Markdown Browser/" + app.getVersion (), electronNet: net, flLocalFiles: true}); //11/2/26 by CC -- what the requests need from the app; the demo's server sets its own
 	moveDataFromOldName ();
 	seedStylesheets (); //10/27/26 by CC
 	pageHandlers.init ({extensionsForTypes: config.extensionsForTypes, ctSecsHandlerTimeout: config.ctSecsHandlerTimeout}); //11/19/26 by CC
 	pageHandlers.seedHandlers ();
+	featureLoader.init ({app, config, pageRequests, buildMenu, sendCommand, getMainWindow: function () {return (mainWindow);}}); //12/5/26 by CC -- finds the features and runs each one's main.js
 	recentPages = readHistory ();
 	buildMenu ();
 	createWindow ();
+	featureLoader.windowCreated (mainWindow); //12/5/26 by CC
 	mainWindow.webContents.on ("did-finish-load", function () { //a bon:// link that arrived early
 		urlsWaitingToOpen.forEach (function (pageUrl) {
 			openBonUrl ("bon://" + pageUrl.substr ("http://".length));

@@ -1,0 +1,48 @@
+/*  zoom -- 12/5/26 by CC -- the size of the page's text
+
+	The column the stylesheets lay out, .page, is drawn at --zoomFactor,
+	which renderer.js sets on the root while the size isn't 100%. Its
+	parent, .divPageColumn, isn't zoomed: it holds the space for the
+	chrome, which stays the size it is.  */
+
+.divPageColumn > .page {
+	zoom: var(--zoomFactor, 1);
+	}
+.divPageColumn > .page .divPage :is(h1, h2, h3, h4, h5, h6) { /* 12/5/26 by CC -- a heading scrolled to (its link icon, a link to a place in the page, a row of the Outline) lands just below the chrome, as it does at 100%. The shell's scroll-margin-top (index.css) is the chrome's height, and inside the zoomed column a length is multiplied by the size: at 150% the heading stopped 87px short, with the end of the section before it on top, and the Outline marked that section as the one being read; at 250%, 237px. Divided here, so it comes out the chrome's height again */
+	scroll-margin-top: calc((var(--chromeHeight, 115px) + 12px) / var(--zoomFactor, 1));
+	}
+.divPageColumn { /* 12/5/26 by CC -- a gutter that grows with the size, nothing at 100%: when the big column reaches the edges of the window the text keeps a margin, and the link icon in the margin beside a heading, which grows too, isn't cut off by the window's edge */
+	padding-inline: max(0px, calc(32px * (var(--zoomFactor, 1) - 1)));
+	}
+.divPageColumn > .page table.zoomTableWide { /* 12/5/26 by CC -- a table too wide for the column at this size scrolls sideways inside it, as a pre does, and the window doesn't; renderer.js marks the ones that need it, see zoomFitTables */
+	display: block;
+	max-width: 100%;
+	overflow-x: auto;
+	}
+.divPageArea { /* two fingers on a touchscreen are ours to read; one still scrolls */
+	touch-action: pan-x pan-y;
+	}
+
+.divZoomBadge { /* "125%", for a moment, in the lower right corner, clear of the chrome, the find bar and the page's arrows; dark, so it reads on any page, light or dark */
+	position: fixed;
+	bottom: 20px;
+	right: 24px;
+	z-index: 15;
+	padding: 3px 12px;
+	font-family: -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif;
+	font-size: 13px;
+	line-height: 1.5;
+	font-variant-numeric: tabular-nums;
+	color: white;
+	background-color: rgba(34, 34, 34, 0.88);
+	border: 1px solid rgba(255, 255, 255, 0.18);
+	border-radius: 999px;
+	box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+	pointer-events: none;
+	opacity: 0;
+	transition: opacity 0.45s ease;
+	}
+.divZoomBadge.showing {
+	opacity: 1;
+	transition: opacity 0.08s ease;
+	}

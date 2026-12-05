@@ -1,0 +1,113 @@
+/* toc-tree -- 12/5/26 by CC -- the site's table of contents as an outline, a panel of the sidebar. It sits on the page's own background, beside the text, so its colors are the stylesheet's (--fg, --muted, --rule, which the bundled ones set for light and dark, and --surface where there is one), with the calendar's grays for a stylesheet that doesn't name them. As quiet as the calendar: small, lighter than the text, only the page you're on stands out */
+
+.divSidebarPanel[data-name="toc-tree"] { /* the tree hangs from a panel of no height. The sidebar is sticky in the row it shares with the page, and a sticky thing can't leave its row: beside a short page a tall panel was pushed up under the chrome, and made the window scroll. With no height it stays put whatever the page's length, and the page is as long as it was */
+	height: 0;
+	}
+.tocTreePanel {
+	display: flex;
+	flex-direction: column;
+	max-height: calc(100vh - var(--chromeHeight, 115px) - 84px); /* the sidebar is sticky under the chrome; the tree scrolls inside it, the window doesn't grow */
+	font-size: 12px;
+	line-height: 20px;
+	color: var(--muted, #666);
+	}
+.tocTreePanel input.tocTreeFilter { /* bootstrap's text input, undone: the find bar's look, smaller */
+	flex: none;
+	display: block;
+	width: 100%;
+	height: auto;
+	margin: 0 0 8px 0;
+	padding: 3px 7px;
+	box-sizing: border-box;
+	font-family: inherit;
+	font-size: 11px;
+	line-height: 16px;
+	color: var(--fg, #222);
+	background-color: transparent;
+	border: 1px solid var(--rule, #ccc);
+	border-radius: 4px;
+	box-shadow: none;
+	outline: none;
+	transition: none;
+	}
+.tocTreePanel input.tocTreeFilter:focus {
+	border-color: #4a90d9;
+	box-shadow: none;
+	}
+.tocTreePanel input.tocTreeFilter::placeholder {
+	color: var(--muted, #999);
+	opacity: 0.7;
+	}
+.tocTreeScroller {
+	flex: 1 1 auto;
+	min-height: 0;
+	overflow-x: hidden;
+	overflow-y: auto;
+	overscroll-behavior: contain; /* at the end of the tree the wheel doesn't start moving the page */
+	scrollbar-width: thin;
+	scrollbar-color: var(--rule, #ccc) transparent;
+	outline: none;
+	user-select: none;
+	}
+.tocTreeRow {
+	display: flex;
+	align-items: center;
+	height: 20px;
+	padding-right: 4px;
+	box-sizing: border-box;
+	border-radius: 3px;
+	white-space: nowrap;
+	cursor: default;
+	}
+.tocTreeRow:hover {
+	background-color: var(--surface, color-mix(in srgb, var(--fg, #222) 8%, transparent)); /* 12/5/26 by CC -- only Basic names --surface. The fallback was a light gray, a white bar with light words on it when Book, Classic, Mono or Newsprint is dark; now it's a tint of the text's own color, dark on light and light on dark */
+	}
+.tocTreeWedge { /* the wedge, or for a line with nothing under it the space one takes, so the words line up */
+	flex: none;
+	width: 16px;
+	font-size: 11px;
+	line-height: 20px;
+	text-align: center;
+	color: var(--muted, #999);
+	opacity: 0.75;
+	}
+.tocTreeWedge.fas:hover {
+	opacity: 1;
+	color: var(--fg, #333);
+	}
+.tocTreeText, a.tocTreeText:link, a.tocTreeText:visited { /* a line with a page is a link, and doesn't look like one in the page: no blue, no underline */
+	flex: 1 1 auto;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	color: inherit;
+	text-decoration: none;
+	cursor: default;
+	}
+a.tocTreeText:hover, a.tocTreeText:focus {
+	color: var(--fg, #222);
+	text-decoration: none;
+	outline: none;
+	}
+.tocTreeRow.tocTreeCurrent { /* the page you're on */
+	font-weight: bold;
+	color: var(--fg, #222);
+	background-color: var(--surface, color-mix(in srgb, var(--fg, #222) 10%, transparent)); /* 12/5/26 by CC -- a tint of the text, as for the hover above */
+	}
+.tocTreeScroller:focus .tocTreeRow.tocTreeCursor { /* the line the arrow keys are on, only while the tree has the keyboard */
+	box-shadow: inset 0 0 0 1px #4a90d9;
+	color: var(--fg, #222);
+	}
+.tocTreeMore, .tocTreeNote {
+	font-style: italic;
+	opacity: 0.8;
+	}
+.tocTreeMore {
+	cursor: pointer;
+	}
+.tocTreeNote {
+	flex: none;
+	margin-top: 6px;
+	font-size: 11px;
+	line-height: 15px;
+	}

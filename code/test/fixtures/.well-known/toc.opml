@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<opml version="2.0">
+	<head>
+		<title>BonBon Fixture Site</title>
+		</head>
+	<body>
+		<outline text="Home" url="[%origin%]/index.md"/>
+		<outline text="2026" name="2026">
+			<outline text="November" name="11">
+				<outline text="2" name="02" url="[%origin%]/2026/11/02/welcome.md"/>
+				<outline text="9" name="09" url="[%origin%]/2026/11/09/longread.md"/>
+				<outline text="16" name="16" url="[%origin%]/2026/11/16/formatting.md"/>
+				<outline text="23" name="23" url="[%origin%]/2026/11/23/feeds.md"/>
+				</outline>
+			<outline text="December" name="12">
+				<outline text="1" name="01" url="[%origin%]/2026/12/01/macros.md"/>
+				</outline>
+			</outline>
+		<outline text="About" url="[%origin%]/about.md"/>
+		</body>
+	</opml>

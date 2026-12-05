@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- an RSS 2.0 feed whose items carry their Markdown source, as Dave Winer's feeds do -->
+<rss version="2.0" xmlns:source="http://source.scripting.com/">
+	<channel>
+		<title>Markdown Fixture</title>
+		<link>[%origin%]/</link>
+		<description>Items with source:markdown.</description>
+		<item>
+			<title>A titled post</title>
+			<link>[%origin%]/2026/12/01/macros.md</link>
+			<guid isPermaLink="false">markdown-fixture-1</guid>
+			<pubDate>Thu, 03 Dec 2026 15:00:00 GMT</pubDate>
+			<description>&lt;p&gt;description-not-shown-marker&lt;/p&gt;</description>
+			<source:markdown><![CDATA[The *markdown-source-marker* with **strong words** and a [relative link](../about.md).
+
+## A heading in a post
+
+<script>window.feedsPwned = true;</script><b onclick="window.feedsPwned = true">raw-html-marker</b>
+
+A [script link](javascript:window.feedsPwned=true) goes nowhere.]]></source:markdown>
+			</item>
+		<item>
+			<guid>[%origin%]/2026/11/23/feeds.md</guid>
+			<pubDate>Thu, 03 Dec 2026 09:30:00 GMT</pubDate>
+			<description>untitled-description-marker</description>
+			<source:markdown>An untitled post, untitled-markdown-marker.</source:markdown>
+			</item>
+		</channel>
+	</rss>

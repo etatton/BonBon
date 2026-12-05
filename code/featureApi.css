@@ -1,0 +1,192 @@
+/* featureApi.css -- 12/5/26 by CC -- what featureApi.js draws: the features' buttons in the address bar, the switches over the sidebar's panels, and the Preferences panel. A feature's own look goes in its style.css, see docs/features.md */
+
+.buttonFeature { /* an icon a feature put in the address bar; the size and spacing of the Markdown button and the A beside it, see .buttonSource in index.css */
+	margin-left: 20px;
+	padding: 0;
+	font-size: 20px;
+	cursor: pointer;
+	color: #444;
+	}
+.buttonFeature.disabled {
+	color: #ccc;
+	cursor: default;
+	}
+@media (max-width: 800px) { /* 12/5/26 by CC -- in a narrow window the address field is what gives way, down to 200px at 700 with all the features' buttons; a button that can't be clicked on this page (no feed here, say) steps aside and the address gets its room. The command is still in the menu bar, gray */
+	.buttonFeature.disabled {
+		display: none;
+		}
+	}
+.buttonFeature.current { /* on, the Markdown button's green */
+	color: #2ea44f;
+	}
+
+.divMoreMenuItem.disabled { /* a feature's command in the three-dots menu, when it can't be chosen */
+	color: #aaa;
+	cursor: default;
+	}
+.divMoreMenuItem.checked::after {
+	content: "\2713";
+	margin-left: 12px;
+	color: #666;
+	}
+
+.spanSidebarSwitch, .spanPrefsTitle, .spanPrefRange, .spanPrefRangeValue { /* bootstrap takes any class with "span" in its name for a column of its grid: floated, with a left margin and a minimum height. Undone here, as it is for the calendar's spans in index.css */
+	float: none;
+	margin-left: 0;
+	min-height: 0;
+	}
+.divSidebarSwitcher { /* the row over the sidebar when there are two panels or more: one small switch for each, the current one darker. As quiet as the calendar under it */
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+	margin-bottom: 10px;
+	}
+.spanSidebarSwitch {
+	padding: 2px 7px;
+	font-size: 10px;
+	line-height: 16px;
+	color: var(--muted, #999); /* 12/5/26 by CC -- the stylesheet's own quiet color on a see-through gray, as the Outline's rows are: they were #f4f4f4 and #e0e0e0, two white lozenges on the page when the stylesheet is in its dark colors */
+	background-color: rgba(128, 128, 128, 0.1);
+	border-radius: 3px;
+	cursor: pointer;
+	}
+.spanSidebarSwitch:hover {
+	color: var(--fg, #333);
+	background-color: rgba(128, 128, 128, 0.25);
+	}
+.spanSidebarSwitch.current {
+	color: var(--fg, #333);
+	background-color: rgba(128, 128, 128, 0.25);
+	}
+
+.divPrefsPanel { /* the whole window, faintly dimmed, with the box in it; over the chrome and the menus */
+	position: fixed;
+	top: 0;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	z-index: 30;
+	display: flex;
+	align-items: flex-start;
+	justify-content: center;
+	background-color: rgba(0, 0, 0, 0.15);
+	}
+.divPrefsBox { /* the three-dots menu's box, bigger: white, the same border, corners and shadow, the dialogs' font */
+	display: flex;
+	flex-direction: column;
+	width: 520px;
+	max-width: calc(100vw - 48px);
+	max-height: calc(100vh - 120px);
+	margin-top: 70px;
+	background-color: white;
+	border: 1px solid #ccc;
+	border-radius: 6px;
+	box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+	font-family: Ubuntu, "Helvetica Neue", Helvetica, Arial, sans-serif;
+	font-size: 14px;
+	line-height: 1.4;
+	color: #222; /* its own, whatever the page's stylesheet does to the body; see THE INTERFACE'S OWN TEXT COLOR in index.css */
+	}
+.divPrefsHeader {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 12px 18px;
+	border-bottom: 1px solid #ddd;
+	}
+.spanPrefsTitle {
+	font-size: 16px;
+	font-weight: bold;
+	}
+.buttonPrefsClose {
+	font-size: 16px;
+	color: #777;
+	cursor: pointer;
+	}
+.buttonPrefsClose:hover {
+	color: #222;
+	}
+.divPrefsBody {
+	padding: 4px 18px 14px 18px;
+	overflow-y: auto;
+	}
+.divPrefsSectionTitle {
+	margin: 14px 0 4px 0;
+	font-size: 11px;
+	font-weight: bold;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: #888;
+	}
+.divPref { /* a row: the words at the left, the control at the right */
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 20px;
+	padding: 8px 0;
+	border-top: 1px solid #eee;
+	}
+.divPrefsSectionTitle + .divPref {
+	border-top: none;
+	}
+.divPrefText {
+	min-width: 0;
+	}
+.divPrefsBox .labelPref { /* two classes, here and below, so these beat bootstrap's label, input and select rules */
+	display: block;
+	margin: 0;
+	font-size: 14px;
+	line-height: 1.4;
+	color: #222;
+	cursor: default;
+	}
+.divPrefDescription {
+	font-size: 12px;
+	color: #777;
+	}
+.divPrefControl {
+	flex: none;
+	display: flex;
+	align-items: center;
+	}
+.divPrefsBox input.inputPref[type="checkbox"] {
+	width: 16px;
+	height: 16px;
+	margin: 0;
+	}
+.divPrefsBox select.inputPref, .divPrefsBox input.inputPref[type="text"] {
+	width: 180px;
+	height: auto;
+	margin: 0;
+	padding: 4px 8px;
+	font-family: inherit;
+	font-size: 13px;
+	line-height: normal;
+	color: #222;
+	background-color: white;
+	border: 1px solid #bbb;
+	border-radius: 4px;
+	box-shadow: none;
+	box-sizing: border-box;
+	outline: none;
+	}
+.divPrefsBox select.inputPref:focus, .divPrefsBox input.inputPref[type="text"]:focus {
+	border-color: #4a90d9;
+	box-shadow: none;
+	}
+.spanPrefRange {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	}
+.divPrefsBox input.inputPref[type="range"] {
+	width: 140px;
+	margin: 0;
+	padding: 0;
+	}
+.spanPrefRangeValue {
+	min-width: 32px;
+	font-size: 12px;
+	text-align: right;
+	color: #555;
+	}

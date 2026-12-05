@@ -5,7 +5,8 @@
 	"description": "A browser for a web made of Markdown files.",
 	"main": "main.js",
 	"scripts": {
-		"start": "electron ."
+		"start": "electron .",
+		"test": "xvfb-run -a node test/all.js"
 	},
 	"author": "Dave Winer <dave@scripting.com>",
 	"license": "MIT",
@@ -16,6 +17,6 @@
 		"opml": "0.5.8"
 	},
 	"devDependencies": {
-		"electron": "22.3.27"
+		"electron": "45.6.1"
 	}
 }

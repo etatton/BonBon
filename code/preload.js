@@ -84,5 +84,26 @@ contextBridge.exposeInMainWorld ("mdBrowser", {
 		},
 	openInBrowser: function (theUrl) { //11/12/26 by CC -- the address opens in the reader's default browser; for a link to an HTML page
 		return (ipcRenderer.invoke ("mdBrowser.openInBrowser", theUrl));
+		},
+	getFeatures: function () { //12/5/26 by CC -- FEATURES, see docs/features.md; these six are for featureApi.js, a feature uses window.bonbon. The features found in the app's features folder: [{slug, urlRenderer, urlStyle}]
+		return (ipcRenderer.invoke ("mdBrowser.getFeatures"));
+		},
+	getPrefs: function () { //prefs.json in the data folder: {prefs, sites}
+		return (ipcRenderer.invoke ("mdBrowser.getPrefs"));
+		},
+	setPref: function (theKey, theValue, theSite) { //theSite: an origin, for a pref kept per site
+		return (ipcRenderer.invoke ("mdBrowser.setPref", theKey, theValue, theSite));
+		},
+	setConfigValue: function (theKey, theValue) { //one of the few values in config.json the Preferences panel shows; the app refuses any other
+		return (ipcRenderer.invoke ("mdBrowser.setConfigValue", theKey, theValue));
+		},
+	setFeatureCommands: function (theList) { //the commands the features registered, for the menu bar
+		return (ipcRenderer.invoke ("mdBrowser.setFeatureCommands", theList));
+		},
+	featureInvoke: function (theChannel, ...theArgs) { //a feature's renderer calling its own main.js. The channel must be "slug.name"; it can't name one of the app's channels, and the app only answers what a feature's main.js registered
+		if ((typeof theChannel !== "string") || !/^[a-z][a-z0-9-]*\.[A-Za-z0-9_.-]+$/.test (theChannel)) {
+			return (Promise.reject (new Error ("A feature's channel is its slug, a dot and a name, not " + theChannel + ".")));
+			}
+		return (ipcRenderer.invoke ("mdBrowser.featureInvoke", theChannel, ...theArgs));
 		}
 	});

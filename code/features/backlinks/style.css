@@ -1,0 +1,123 @@
+/* backlinks -- 12/5/26 by CC -- the pages that link to this one, at the foot of the page and in a panel of the sidebar. It's the browser's addition, not the writer's text, so it's set apart: a rule above, small type, the stylesheet's muted color. The colors are the reader's stylesheet's own tokens (--muted, --rule, --fg, --link; see stylesheets/readme.md), so it follows the stylesheet into dark; the values after the commas are for a stylesheet that has no tokens. None of the class names has "span" in it, which bootstrap would float */
+
+.backlinksSection {
+	display: block;
+	clear: both;
+	margin: 3.5em 0 0 0;
+	padding: 0.9em 0 0 0;
+	border-top: 1px solid var(--rule, #ddd);
+	font-size: 13px;
+	line-height: 1.5;
+	color: var(--muted, #777);
+	}
+.backlinksHeading {
+	margin: 0 0 0.7em 0;
+	font-size: 11px;
+	font-weight: bold;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: var(--muted, #888);
+	}
+.backlinksSection .backlinksList, .backlinksPanel .backlinksList { /* two classes, here and below, so these beat bootstrap's and the stylesheet's list rules */
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	}
+.backlinksSection .backlinksItem {
+	margin: 0 0 0.75em 0;
+	padding: 0;
+	line-height: 1.5;
+	font-size: 13px;
+	}
+.backlinksSection .backlinksItem::before, .backlinksPanel .backlinksItem::before { /* a stylesheet that draws its own bullets */
+	content: none;
+	}
+.backlinksSection .backlinksTitle {
+	font-size: 14px;
+	font-weight: normal;
+	}
+.backlinksContext {
+	margin: 0.1em 0 0 0;
+	color: var(--muted, #777);
+	overflow-wrap: anywhere;
+	}
+.backlinksWords { /* the link's own words in the sentence */
+	font-weight: normal;
+	color: var(--fg, #333);
+	}
+.backlinksMore {
+	margin: 0 0 0.75em 0;
+	}
+.backlinksStatus { /* how the looking stands, and the one small button */
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 4px 12px;
+	margin: 0.2em 0 0 0;
+	font-size: 12px;
+	min-height: 20px;
+	}
+.backlinksStatusText {
+	font-variant-numeric: tabular-nums; /* the count doesn't jiggle the line as it climbs */
+	}
+.backlinksSection .backlinksButton { /* a quiet button, the size of the sidebar's switches */
+	margin: 0;
+	padding: 2px 9px;
+	font-family: inherit;
+	font-size: 12px;
+	line-height: 16px;
+	color: var(--muted, #666);
+	background: transparent;
+	border: 1px solid var(--rule, #ccc);
+	border-radius: 3px;
+	box-shadow: none;
+	text-shadow: none;
+	cursor: pointer;
+	}
+.backlinksSection .backlinksButton:hover, .backlinksSection .backlinksButton:focus-visible {
+	color: var(--fg, #222);
+	border-color: var(--muted, #999);
+	outline: none;
+	}
+body.sourceShowing .backlinksSection, body.imageShowing .backlinksSection, body.pdfShowing .backlinksSection { /* never under the Markdown text, a picture or a PDF */
+	display: none;
+	}
+
+.backlinksPanel { /* in the sidebar, as quiet as the calendar */
+	font-size: 11px;
+	line-height: 1.4;
+	}
+.backlinksPanelTitle {
+	margin-bottom: 6px;
+	font-size: 11px;
+	font-weight: bold;
+	color: var(--muted, #777);
+	}
+.backlinksPanel .backlinksItem {
+	margin: 0 0 5px 0;
+	padding: 0;
+	font-size: 11px;
+	line-height: 1.4;
+	overflow-wrap: anywhere;
+	}
+.backlinksPanel .backlinksButton {
+	margin: 0;
+	padding: 0;
+	font-family: inherit;
+	font-size: 11px;
+	line-height: 1.4;
+	color: var(--muted, #888);
+	background: transparent;
+	border: none;
+	box-shadow: none;
+	cursor: pointer;
+	}
+.backlinksPanel .backlinksButton:hover {
+	color: var(--fg, #333);
+	}
+
+@media print { /* the page is the writer's; the browser's list stays on the screen */
+	.backlinksSection {
+		display: none;
+		}
+	}

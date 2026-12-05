@@ -1,0 +1,4 @@
+{
+	"greeting": "hello-from-config",
+	"urlPicture": "[%origin%]/images/badge.png?seen-by-installed-handler"
+	}

@@ -239,7 +239,7 @@ function followLink (theTab, theUrl, flNewTab) { //11/5/26 by CC -- a click on a
 			loadUrl (theTab, urlToLoad, false, false, true); //11/12/26 by CC -- flFromLink: an HTML page reached by a click goes to the reader's browser
 			}
 		}
-	if (isLocalFileUrl (theUrl) && !isLocalFileUrl (theTab.url)) { //11/27/26 by CC -- a page on the web can't open a file on the reader's disk; a local page can link to its neighbors
+	if (isLocalFileUrl (theUrl) && (theTab.url !== undefined) && !isLocalFileUrl (theTab.url)) { //11/27/26 by CC -- a page on the web can't open a file on the reader's disk; a local page can link to its neighbors. 12/5/26 by CC -- an empty tab has no page from the web in it, only what the app drew, so a link there is the app's own: Continue Reading's list of the reader's files, or a file dropped on the window. One of the app's pages at bonbon:// (the River) is full of the web's words, and is still refused
 		alertDialog ("Can't open " + encodeXml (theUrl) + " because a page on the web can't link to a file on your computer.");
 		return;
 		}
@@ -503,6 +503,7 @@ function buildTabBar () {
 			});
 		divTabs.appendChild (divTab);
 		});
+	bonbon.fire ("tabsChanged", {tabs, ixCurrentTab}); //12/5/26 by CC -- the strip was drawn again: a tab opened, closed, moved, chosen, or its title changed
 	}
 
 function wireLinks (theContainer) { //a click loads the link in this tab; a cmd-click opens it in a new tab behind this one
@@ -520,6 +521,7 @@ function wireLinks (theContainer) { //a click loads the link in this tab; a cmd-
 				inputAddress.value = theTab.url;
 				scrollToAnchor (theTab.url);
 				saveTabs ();
+				bonbon.fire ("anchorFollowed", {tab: theTab, url: theTab.url}); //12/5/26 by CC -- the tab's address changed and no page was loaded
 				}
 			else {
 				followLink (theTab, theLink.href, event.metaKey); //11/5/26 by CC -- in this tab, or a cmd-click in a new one behind it; a mirrored site's page goes to the Markdown version here
@@ -1235,10 +1237,8 @@ function showSidebar (theTab) { //10/17/26 by CC -- the site's table of contents
 		outline's edges.  */
 	
 	const flOff = config.flCalendar !== true; //10/18/26: off unless config.json says flCalendar true; the menu command is gone (Dave), the code stays
-	if ((theTab.toc === undefined) || (!flSidebar) || flOff) {
-		document.body.classList.remove ("sidebarShowing");
-		divSidebar.innerHTML = "";
-		return;
+	if ((theTab.toc === undefined) || (!flSidebar) || flOff) { //12/5/26 by CC -- the calendar is one panel of the sidebar now, see the sidebar in featureApi.js: this draws it in divSidebar, the panel's container, and answers false when there's no calendar to draw; showing and hiding the sidebar is done there
+		return (false);
 		}
 	
 	var theDays = {}, theMonths = []; //"2024/03/05" -> the day's url; the months in the outline, as "2024/03", sorted
@@ -1282,7 +1282,7 @@ function showSidebar (theTab) { //10/17/26 by CC -- the site's table of contents
 		}
 	var monthKey = (currentDayKey !== undefined) ? currentDayKey.substr (0, 7) : theMonths [theMonths.length - 1]; //the page's month, or the newest
 	if (monthKey === undefined) {
-		return; //an empty outline
+		return (false); //an empty outline
 		}
 	
 	function drawMonth () {
@@ -1360,7 +1360,7 @@ function showSidebar (theTab) { //10/17/26 by CC -- the site's table of contents
 		wireLinks (divSidebar); //a day loads in this tab, cmd-click in a new one
 		}
 	drawMonth ();
-	document.body.classList.add ("sidebarShowing");
+	return (true);
 	}
 
 function showLinkStatus (theLink) { //10/29/26 by CC -- the address of the link the mouse is over, in the lower left corner, every browser since MSIE (Dave); the box goes when the mouse leaves the link
@@ -1419,12 +1419,13 @@ function showCurrentTab () { //put the current tab's page in the window
 	else {
 		divPage.innerHTML = theTab.html;
 		}
+	bonbon.pageDrawn (theTab); //12/5/26 by CC -- this tab's page is what's in the window now, so getPageInfo can say so
 	fillPageHeader (theTab); //10/16/26 by CC
-	showSidebar (theTab); //10/17/26 by CC
 	addHeadingLinks (); //10/19/26 by CC
 	resolvePageUrls (theTab);
 	captionImages (); //10/16/26 by CC. 10/30/26: before floatLeadImages, so a picture with a # link after it isn't taken for a margin image
 	floatLeadImages ();
+	bonbon.drawSidebar (theTab); //10/17/26 by CC. 12/5/26: the calendar, or a feature's panel; after the page's links are made whole and its headings have their links, so a panel that reads the page reads it finished, and before the arrows are balanced, which measures the column the sidebar narrows
 	balancePageArrows (); //11/12/26 by CC
 	wireLinks (divPage);
 	inputAddress.value = (theTab.url === undefined) ? "" : theTab.url;
@@ -1442,15 +1443,18 @@ function showCurrentTab () { //put the current tab's page in the window
 		ixFindMatch = -1;
 		findInPage (false, true);
 		}
+	bonbon.pageShown (theTab); //12/5/26 by CC -- the features hear that a page is in the window, see docs/features.md
 	}
 
 function switchToTab (ix) {
+	const tabBefore = currentTab ();
 	if (ixCurrentTab >= 0) {
 		currentTab ().scrollY = window.scrollY;
 		}
 	ixCurrentTab = ix;
 	showCurrentTab ();
 	saveTabs ();
+	bonbon.fire ("tabSwitched", {tab: currentTab (), ixTab: ix, tabBefore}); //12/5/26 by CC
 	}
 
 function insertTab (theTab, flBackground) { //right after the current one
@@ -1480,9 +1484,12 @@ function closeTab (ix) {
 		window.close ();
 		return;
 		}
+	const tabClosing = tabs [ix];
+	bonbon.pageWillUnload (tabClosing, undefined); //12/5/26 by CC
 	stopWatching (tabs [ix]); //10/26/26 by CC
 	releasePdf (tabs [ix]); //11/21/26 by CC
 	tabs.splice (ix, 1);
+	bonbon.fire ("tabClosed", {tab: tabClosing, ixTab: ix}); //12/5/26 by CC
 	if (tabs.length === 0) {
 		tabs.push (newTab ());
 		}
@@ -1618,6 +1625,7 @@ function loadUrl (theTab, theUrl, flFromHistory, flKeepPlace, flFromLink) { //11
 		in the window.  */
 	
 	theUrl = fixUrl (theUrl);
+	bonbon.pageWillUnload (theTab, theUrl); //12/5/26 by CC
 	const urlBefore = theTab.url, htmlBefore = theTab.html, flShowSourceBefore = theTab.flShowSource; //11/12/26 by CC -- what the tab goes back to when the page doesn't come
 	stopWatching (theTab); //10/26/26 by CC -- the new page gets its own socket when it has loaded
 	theTab.url = theUrl;
@@ -1679,6 +1687,7 @@ function loadUrl (theTab, theUrl, flFromHistory, flKeepPlace, flFromLink) { //11
 				theTab.html = htmlBefore;
 				theTab.flShowSource = flShowSourceBefore;
 				}
+			bonbon.pageLoadFailed (theTab, theUrl, theResult, flToBrowser); //12/5/26 by CC -- the other end of pageWillUnload when no page comes: the tab is back on what it had
 			if ((urlBefore !== undefined) && (theTab.source !== undefined) && (theTab.kind === undefined)) {
 				watchForUpdates (theTab);
 				}
@@ -1824,6 +1833,7 @@ function loadUrl (theTab, theUrl, flFromHistory, flKeepPlace, flFromLink) { //11
 			if (!flKeepPlace) {
 				theTab.scrollY = 0;
 				}
+			bonbon.pageLoaded (theTab, flFromHistory, flKeepPlace); //12/5/26 by CC -- before it's drawn, so a feature can still set where it scrolls to
 			if (theTab === currentTab ()) {
 				
 				/*  11/18/26 by CC -- NO CLEAR. Since 10/30 the page was
@@ -1989,6 +1999,7 @@ function switchStylesheet (theName) { //11/3/26 by CC -- a pill clicked: blank t
 			flShown = true;
 			document.body.classList.remove ("stylesheetSwitching");
 			$(divPageColumn).stop (true).animate ({opacity: 1}, msStylesheetFade);
+			bonbon.fire ("stylesheetChanged", {name: nameStylesheet}); //12/5/26 by CC
 			}
 		}
 
@@ -2157,6 +2168,7 @@ function showStylesheetsPanel () { //the list is read again each time, so a styl
 			divStylesheetsPanel.appendChild (buttonStylesheet);
 			});
 		divStylesheetsPanel.classList.add ("showing");
+		bonbon.fire ("stylesheetsPanelShown", {element: divStylesheetsPanel}); //12/5/26 by CC -- the pills are in; a feature adds its controls under them, before the panel is placed
 		positionStylesheetsPanel (); //11/6/26 by CC
 		});
 	}
@@ -2560,6 +2572,7 @@ function startup () {
 	divLinkStatus = document.querySelector (".divLinkStatus"); //10/29/26 by CC
 	document.addEventListener ("mouseover", function (event) { //any link, in the page or the chrome, the way Chrome does the bookmarks bar too
 		showLinkStatus ((event.target.closest === undefined) ? null : event.target.closest ("a"));
+		bonbon.linkHovered ((event.target.closest === undefined) ? null : event.target.closest ("a")); //12/5/26 by CC
 		});
 	buttonStylesheets = document.querySelector (".buttonStylesheets"); //10/27/26 by CC
 	buttonSource = document.querySelector (".buttonSource"); //11/3/26 by CC
@@ -2584,6 +2597,18 @@ function startup () {
 		}
 	catch (err) {
 		}
+	bonbon.addSidebarPanel ({ //12/5/26 by CC -- the calendar is a panel of the sidebar, the first; flCalendar still decides
+		name: "calendar",
+		title: "Calendar",
+		icon: "fas fa-calendar-alt",
+		isAvailable: function (theTab) {
+			return ((theTab.toc !== undefined) && flSidebar && (config.flCalendar === true));
+			},
+		render: function (theContainer, theTab) {
+			divSidebar = theContainer;
+			return (showSidebar (theTab));
+			}
+		});
 	divTabs = document.querySelector (".divTabs");
 	divTabBar = document.querySelector (".divTabBar");
 	divBookmarksBar = document.querySelector (".divBookmarksBar");
@@ -2702,7 +2727,7 @@ function startup () {
 						}
 					catch (err) {
 						}
-					showSidebar (currentTab ());
+					bonbon.drawSidebar (currentTab ());
 					break;
 				}
 			});
@@ -2880,6 +2905,9 @@ function startup () {
 			case "openUrlInNewTab": //from the right-click menu on a link
 				openUrlInNewTab (theParam, true);
 				break;
+			case "followLink": //12/5/26 by CC -- an address the window was about to go to itself, a link nothing had wired or one dropped on the chrome; the app stopped it, see NO NAVIGATION in main.js, and it opens as a clicked link does
+				followLink (currentTab (), theParam, false);
+				break;
 			case "openFile": //11/27/26 by CC -- Open local file... in the File menu: in this tab when it's empty, otherwise in a new one, in front
 				if (currentTab ().url === undefined) {
 					loadUrl (currentTab (), theParam);
@@ -2888,16 +2916,21 @@ function startup () {
 					openUrlInNewTab (theParam, false);
 					}
 				break;
+			default: //12/5/26 by CC -- a feature's command, Preferences..., or word from a feature's main.js
+				bonbon.handleAppCommand (theCommand, theParam);
+				break;
 			}
 		});
 	window.mdBrowser.getConfig ().then (function (theConfig) {
 		config = theConfig;
-		if (config.urlForHitCounter !== undefined) { //11/19/26 by CC -- THE HIT COUNTER. One hit each time the app starts, as Dave's other apps do it; hitCounter is in basic/code.js, which index.html loads. The app has no address of its own, so it's counted as the repo's (Dave: "how about the url of the repo"). The demo counts itself, in bonbondemo.js, and its config doesn't have this value, so it isn't counted twice
-			hitCounter (undefined, config.urlHitCounterServer, config.urlForHitCounter, "");
-			}
 		document.body.classList.toggle ("lavenderLines", config.flLavenderLines === true); //11/7/26 by CC -- the dotted outlines on the chrome's parts and the page, off unless config.json says flLavenderLines true (a bug report to Dave: "especially visible on black backgrounds")
 		return (loadStylesheets (false)); //10/27/26 by CC -- the chosen stylesheet, before the user's CSS goes in after it
 		}).then (function () {
+			return (bonbon.start ()); //12/5/26 by CC -- FEATURES: each one's renderer.js runs and its stylesheet is linked, before the first page is drawn; see featureApi.js
+		}).then (function () {
+		if ((config.urlForHitCounter !== undefined) && (bonbon.prefs.get ("privacy.flHitCounter", true) !== false)) { //11/19/26 by CC -- THE HIT COUNTER. One hit each time the app starts, as Dave's other apps do it; hitCounter is in basic/code.js, which index.html loads. The app has no address of its own, so it's counted as the repo's (Dave: "how about the url of the repo"). The demo counts itself, in bonbondemo.js, and its config doesn't have this value, so it isn't counted twice. 12/5/26: moved here from before bonbon.start, which is what reads the prefs, so the reader can turn it off: Preferences, Privacy, see features/privacy. On unless they did
+			hitCounter (undefined, config.urlHitCounterServer, config.urlForHitCounter, "");
+			}
 		applyUserCss ();
 		return (window.mdBrowser.getUrlHistory ());
 		}).then (function (theList) { //10/18/26 by CC
@@ -2919,6 +2952,7 @@ function startup () {
 			return (window.mdBrowser.getBookmarks ());
 			}).then (function (opmltext) {
 				startBookmarks (opmltext);
+				bonbon.fire ("startup"); //12/5/26 by CC -- the tabs are back and the bookmarks are in
 				});
 	}
 

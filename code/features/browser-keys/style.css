@@ -1,0 +1,85 @@
+/* browserKeys -- 12/5/26 by CC -- nothing here is drawn on the screen; it's all for paper. Print... and Save as PDF... print the window itself, so the chrome and everything that isn't the page is hidden, and the column flows over as many sheets as it needs */
+
+@media print {
+	@page {
+		margin: 20mm 18mm;
+		}
+	:root {
+		color-scheme: light !important;
+		}
+	html, body {
+		height: auto !important;
+		overflow: visible !important;
+		background: #fff !important;
+		color: #000 !important;
+		}
+	.divChrome, .divFindBar, .divSearchBar, .divLinkStatus, .divTypeahead, .divSidebar, .divBookmarksMenuHolder, .divPageArrows, .spanPageArrowsBalance, .aHeadingLink, .modal, .modal-backdrop {
+		display: none !important;
+		}
+	.divPageArea {
+		display: block !important;
+		}
+	.divPageColumn {
+		display: block !important;
+		width: auto !important;
+		padding: 0 !important;
+		}
+	.page {
+		width: auto !important;
+		max-width: none !important;
+		margin: 0 !important;
+		padding: 0 !important;
+		background: transparent !important;
+		}
+	.divPage, .divPage * {
+		color: #000 !important;
+		background: transparent !important;
+		box-shadow: none !important;
+		text-shadow: none !important;
+		border-color: #999 !important;
+		}
+	.divPage a {
+		text-decoration: underline;
+		}
+	.divPage mark.markFind { /* a find in the page leaves no marks on paper */
+		background: transparent !important;
+		color: inherit !important;
+		}
+	.divPage a[href]::after { /* Bootstrap's own print rule adds addresses to every link; ours decides */
+		content: none !important;
+		}
+	body.browserKeysPrintLinks .divPage a[href^="http"]:not(.aHeadingLink):not(.aBrowserKeysSamePage)::after {
+		content: " (" attr(href) ")" !important;
+		font-size: 0.85em;
+		overflow-wrap: anywhere;
+		word-break: break-all;
+		}
+	.divPage img {
+		max-width: 100% !important;
+		max-height: 230mm !important;
+		object-fit: contain;
+		height: auto !important;
+		break-inside: avoid;
+		page-break-inside: avoid;
+		}
+	.divPage figure, .divPage tr, .divPage blockquote, .divPage .divInlineImage, .divPage .pImageOnly {
+		break-inside: avoid;
+		page-break-inside: avoid;
+		}
+	.divPage pre { /* Bootstrap keeps a pre whole; a long one would leave a blank sheet before it */
+		break-inside: auto !important;
+		page-break-inside: auto !important;
+		}
+	.divPage h1, .divPage h2, .divPage h3, .divPage h4, .divPage h5, .divPage h6 {
+		break-after: avoid;
+		}
+	.divPage pre, .divPage code {
+		white-space: pre-wrap !important;
+		overflow-wrap: anywhere;
+		overflow: visible !important;
+		}
+	.divPage p, .divPage li {
+		orphans: 3;
+		widows: 3;
+		}
+	}

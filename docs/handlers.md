@@ -6,7 +6,9 @@ Written 11/24/26, for BonBon 0.6.57.
 
 BonBon shows Markdown. A page handler teaches it to show another kind of file. A handler is a small JavaScript function: it gets the text of the file, and it gives back HTML for BonBon to draw.
 
-Two come with the app, for `.json` and `.js` files. You can change them or write your own.
+Several come with the app: for `.json` and `.js` files, and, since 12/5/26, `.csv` (a table), `.opml` (an outline), `.ics` (a calendar's events by day), `.yaml`, `.yml` and `.toml` (tables of names and values). The `yaml` and `yml` folders hold the same `handler.js`, since a handler is found by its extension; when one is changed in the app's source the other is copied over it, and the test checks they're identical. You can change them or write your own.
+
+Page Handlers... in the Tools menu lists the ones you have, BonBon's and yours, turns yours off and on, removes them, and installs one from an address after showing you the program.
 
 This page assumes you know the basics of JavaScript.
 
@@ -20,7 +22,7 @@ This page assumes you know the basics of JavaScript.
 
 ### Writing one
 
-This one shows a `.csv` file as a table.
+This one shows a `.csv` file as a table. (BonBon has a `.csv` handler of its own now, a fuller one; yours, in `user`, is used in its place, which makes this a good one to try.)
 
 1. In `handlers/user`, make a folder named `csv`.
 2. In it, make a file named `handler.js` with this in it:
@@ -102,6 +104,8 @@ A handler is a program, and you may install one a stranger wrote. So it runs in 
 4. It has 5 seconds to call back.
 
 The text of the page goes in, the HTML comes out, and that's the only door.
+
+One thing about that door. The HTML can have pictures in it, and BonBon fetches a picture from whatever address the handler wrote, as it does for a page. So a handler can't send anything anywhere itself, but what it was given (the page's text, its address, what the server said) can ride out in a picture's address. Install a handler only if you trust where it came from.
 
 ### What happens to the HTML
 

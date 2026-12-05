@@ -141,7 +141,7 @@ function getPlainHeaders (theHeaders) { //net's headers, in the shape Node's hav
 	return (plainHeaders);
 	}
 
-function httpGet (theUrl, ctRedirects, callback, acceptHeader="text/markdown", flHeadersOnly=false, isBodyWanted=undefined, maxBodyBytes=undefined) { //10/17/26 by CC -- acceptHeader: what we're asking for; text/x-opml for the table of contents, so a server that wraps OPML in HTML (PagePark) sends the outline instead. 11/9/26: flHeadersOnly, for isMarkdownUrl: the answer is in the headers, so the connection is dropped once they're in and the body comes back empty; a link to an archive isn't downloaded to learn it isn't a page. 11/10/26: isBodyWanted (theUrl, contentType, contentLength), for getPage: asked once the headers are in, and when it says no the body isn't read, so a 13 megabyte archive isn't downloaded to draw the page that offers it. Every answer has contentLocation, the address the server says the file it sent lives at (a folder's address answered with its readme), and contentLength. 11/21/26: maxBodyBytes, for isMarkdownUrl: reading stops there, and the answer's body is what had come
+function httpGet (theUrl, ctRedirects, callback, acceptHeader="text/markdown", flHeadersOnly=false, isBodyWanted=undefined, maxBodyBytes=undefined, extraHeaders=undefined, isRedirectAllowed=undefined) { //12/5/26 by CC -- isRedirectAllowed (urlRedirect), for a feature that only asks some addresses (the handler gallery, https): asked before a redirect is followed, and when it says no the address is never asked. 12/5/26 by CC -- extraHeaders, for a feature that asks only-if-changed (If-None-Match, If-Modified-Since); the answer's status is then 304, with no body, when it hasn't. 10/17/26 by CC -- acceptHeader: what we're asking for; text/x-opml for the table of contents, so a server that wraps OPML in HTML (PagePark) sends the outline instead. 11/9/26: flHeadersOnly, for isMarkdownUrl: the answer is in the headers, so the connection is dropped once they're in and the body comes back empty; a link to an archive isn't downloaded to learn it isn't a page. 11/10/26: isBodyWanted (theUrl, contentType, contentLength), for getPage: asked once the headers are in, and when it says no the body isn't read, so a 13 megabyte archive isn't downloaded to draw the page that offers it. Every answer has contentLocation, the address the server says the file it sent lives at (a folder's address answered with its readme), and contentLength. 11/21/26: maxBodyBytes, for isMarkdownUrl: reading stops there, and the answer's body is what had come
 	var parsedUrl;
 	try {
 		parsedUrl = new URL (theUrl);
@@ -158,6 +158,7 @@ function httpGet (theUrl, ctRedirects, callback, acceptHeader="text/markdown", f
 		"Accept": acceptHeader,
 		"User-Agent": options.userAgent
 		};
+	Object.assign (theHeaders, extraHeaders); //12/5/26 by CC
 	var flAnswered = false; //one answer per request, whatever the connection does after we've stopped reading it
 	function answer (err, theAnswer) {
 		if (!flAnswered) {
@@ -181,8 +182,12 @@ function httpGet (theUrl, ctRedirects, callback, acceptHeader="text/markdown", f
 				answer ({message: "Can't get " + theUrl + " because it redirects to an address that isn't a valid URL."});
 				return;
 				}
+			if ((isRedirectAllowed !== undefined) && !isRedirectAllowed (urlRedirect)) { //12/5/26 by CC -- for the handler gallery, which only asks https addresses: the address a server sends us on to is shown to the caller before anything is asked of it, and when the caller says no it's never asked
+				answer ({message: "Can't get " + theUrl + " because it redirects to " + urlRedirect + ", an address that isn't allowed here."});
+				return;
+				}
 			flAnswered = true; //the answer is the redirect's
-			httpGet (urlRedirect, ctRedirects + 1, callback, acceptHeader, flHeadersOnly, isBodyWanted, maxBodyBytes);
+			httpGet (urlRedirect, ctRedirects + 1, callback, acceptHeader, flHeadersOnly, isBodyWanted, maxBodyBytes, extraHeaders, isRedirectAllowed);
 			}
 		}
 	function gotResponse (theStatus, theStatusMessage, responseHeaders, theStream, stopReading, flAlreadyUnzipped) { //the headers are in; theStream gives the body, stopReading drops the connection
@@ -384,7 +389,7 @@ function getPageKind (theUrl, theContentType) { //10/27/26 by CC -- what a non-M
 	if ((theType === "application/pdf") || hasExtension ([".pdf"])) { //11/21/26 by CC -- shown in the tab, the way the historic browsers show one
 		return ("pdf");
 		}
-	if ((theType.indexOf ("text/") === 0) || (theType === "application/json") || (theType === "application/javascript") || (theType === "application/x-javascript") || (theType === "application/yaml") || hasExtension ([".txt", ".js", ".css", ".json", ".yaml", ".yml", ".py", ".sh", ".c", ".h", ".php", ".rb", ".go", ".rs", ".java", ".ts", ".sql", ".csv", ".ini", ".toml"])) { //11/10/26 by CC
+	if ((theType.indexOf ("text/") === 0) || (theType === "application/json") || (theType === "application/javascript") || (theType === "application/x-javascript") || (theType === "application/yaml") || hasExtension ([".txt", ".js", ".css", ".json", ".yaml", ".yml", ".py", ".sh", ".c", ".h", ".php", ".rb", ".go", ".rs", ".java", ".ts", ".sql", ".csv", ".ini", ".toml", ".ics"])) { //11/10/26 by CC. 12/5/26: .ics, a calendar, for its page handler; a server that calls one a generic binary file had it offered as a download
 		return ("text");
 		}
 	return (undefined);
@@ -449,7 +454,7 @@ function getMarkdownTwinUrl (htmltext, urlPage) { //the address the page's head 
 					if ((theRel.toLowerCase ().split (/\s+/).indexOf ("alternate") !== -1) && (theType.toLowerCase () === "text/markdown")) {
 						try {
 							const theUrl = new URL (theHref, urlPage).toString ();
-							if (theUrl !== urlPage) {
+							if ((theUrl !== urlPage) && /^https?:/i.test (theUrl)) { //12/5/26 by CC -- ONLY THE WEB. The line is the page's to write, and one that named file:///Users/me/notes.md as the copy got a link preview to read that file and show its title and first words. A page on the web doesn't get to name a file on the reader's disk, here or anywhere, so a copy that isn't at http or https is no copy
 								urlTwin = theUrl;
 								}
 							}
@@ -623,7 +628,7 @@ function getPage (theUrl, callback, flAsItCame=false) { //11/21/26: flAsItCame, 
 			else {
 				if (isMarkdownPage (theResponse.url, theResponse.contentType)) {
 					const thePage = frontMatter.splitFrontMatter (theResponse.body.toString ()); //10/12/26 by CC -- the YAML block comes off the top first
-					callback ({flOk: true, url: theResponse.url, urlContentLocation: theResponse.contentLocation, frontMatter: thePage.frontMatter, html: markdownConverter.convertMarkdownToHtml (thePage.markdown), source: theResponse.body.toString ()}); //10/13/26 by CC -- source: the file as it came, for View Source
+					callback ({flOk: true, url: theResponse.url, urlContentLocation: theResponse.contentLocation, frontMatter: thePage.frontMatter, html: markdownConverter.convertMarkdownToHtml (thePage.markdown), source: theResponse.body.toString (), headers: theResponse.headers}); //10/13/26 by CC -- source: the file as it came, for View Source. 12/5/26: headers, as the other kinds of answer have, for a feature that wants the page's ETag
 					}
 				else {
 					const theKind = getPageKind (theResponse.url, theResponse.contentType); //10/27/26 by CC -- html and xml: the source, shown as text; image: the picture, as a data URL, the way favicons travel

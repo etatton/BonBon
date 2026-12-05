@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+	<channel>
+		<title>Site News</title>
+		<link>[%origin%]/</link>
+		<description>The feed a site names in its bonbon.json.</description>
+		<item>
+			<title>Site news one</title>
+			<link>[%origin%]/index.md</link>
+			<guid>[%origin%]/index.md#one</guid>
+			<description>sitefeed-item-marker</description>
+			<pubDate>Fri, 04 Dec 2026 12:00:00 GMT</pubDate>
+			</item>
+		</channel>
+	</rss>

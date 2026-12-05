@@ -1,0 +1,129 @@
+/* library-search/style.css -- 12/5/26 by CC -- Search Everything I've Read: a box in the middle of the window, the interface's own, white with dark words like the Preferences panel and the typeahead under the address bar, whatever the page's stylesheet does; and the color the match is lit with in the page that's opened */
+
+.divLibrarySearchPalette { /* the whole window, faintly dimmed; over the chrome and the menus */
+	position: fixed;
+	top: 0;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	z-index: 30;
+	display: flex;
+	align-items: flex-start;
+	justify-content: center;
+	background-color: rgba(0, 0, 0, 0.15);
+	}
+.divLibrarySearchBox {
+	display: flex;
+	flex-direction: column;
+	width: 620px;
+	max-width: calc(100vw - 48px);
+	max-height: calc(100vh - 150px);
+	margin-top: 90px;
+	background-color: white;
+	border: 1px solid #ccc;
+	border-radius: 8px;
+	box-shadow: 0 6px 24px rgba(0, 0, 0, 0.2);
+	font-family: Ubuntu, "Helvetica Neue", Helvetica, Arial, sans-serif;
+	font-size: 14px;
+	line-height: 1.4;
+	color: #222;
+	overflow: hidden;
+	}
+.divLibrarySearchField {
+	flex: none;
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 12px 16px;
+	border-bottom: 1px solid #e4e4e4;
+	}
+.iLibrarySearchIcon {
+	flex: none;
+	font-size: 14px;
+	color: #999;
+	}
+.divLibrarySearchBox input.inputLibrarySearch { /* two classes, so it beats bootstrap's input: no box of its own, the field is the box */
+	flex: 1;
+	min-width: 0;
+	height: auto;
+	margin: 0;
+	padding: 0;
+	font-family: inherit;
+	font-size: 17px;
+	line-height: 24px;
+	color: #222;
+	background-color: transparent;
+	border: none;
+	border-radius: 0;
+	box-shadow: none;
+	outline: none;
+	}
+.divLibrarySearchBox input.inputLibrarySearch:focus {
+	border: none;
+	box-shadow: none;
+	}
+.divLibrarySearchList {
+	flex: 1;
+	min-height: 0;
+	overflow-y: auto;
+	}
+.divLibrarySearchRow {
+	padding: 9px 16px 10px 16px;
+	border-bottom: 1px solid #f0f0f0;
+	cursor: pointer;
+	}
+.divLibrarySearchRow.selected { /* the typeahead's blue */
+	background-color: #e8f0fe;
+	}
+.divLibrarySearchTop {
+	display: flex;
+	align-items: baseline;
+	gap: 12px;
+	}
+.divLibrarySearchTitle {
+	flex: 1;
+	min-width: 0;
+	font-size: 14px;
+	font-weight: bold;
+	color: #222;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	}
+.divLibrarySearchFacts {
+	flex: none;
+	font-size: 11px;
+	color: #888;
+	white-space: nowrap;
+	}
+.divLibrarySearchSnippet {
+	margin-top: 2px;
+	font-size: 12.5px;
+	line-height: 1.45;
+	color: #666;
+	display: -webkit-box;
+	-webkit-line-clamp: 2;
+	-webkit-box-orient: vertical;
+	overflow: hidden;
+	overflow-wrap: anywhere;
+	}
+.bLibrarySearchHit { /* a word that matched: darker, and the find bar's yellow, faint */
+	font-weight: bold;
+	color: #111;
+	background-color: #fff3a8;
+	border-radius: 2px;
+	}
+.divLibrarySearchTitle .bLibrarySearchHit {
+	font-weight: bold;
+	}
+.divLibrarySearchFooter {
+	flex: none;
+	padding: 8px 16px;
+	font-size: 11.5px;
+	color: #888;
+	}
+
+::highlight(library-search-hit) { /* the first match in the page a result opened, for a moment; dark words on yellow in a light stylesheet and a dark one */
+	background-color: #ffe066;
+	color: #111;
+	}

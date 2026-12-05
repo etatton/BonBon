@@ -3,21 +3,25 @@
 	<head>
 		<meta charset="utf-8">
 		<title>Markdown Browser</title>
-		<link rel="stylesheet" href="https://s3.amazonaws.com/scripting.com/code/fontawesome/5.12.0/css/all.css">
+		<!-- 12/5/26 by CC -- CONTENT SECURITY POLICY. What the window may load, and from where. Script: only the files that come with the app, so nothing fetched from the network is ever run, and no inline script or eval. Styles and fonts: the app's and the data folder's stylesheets (file:); 'unsafe-inline' because the reader's own CSS goes in a style element (applyUserCss) and the dialogs in vendor/basic and vendor/bookmarksmenu set style attributes. Pictures: a page's, from anywhere, and favicons, which come as data: addresses. connect-src: the hit counter and a site's update socket, the only two things the window itself reaches out for; pages are fetched by the app, not the window. frame-src: a PDF, shown from a blob in a frame. Everything else is refused -->
+		<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' file: 'unsafe-inline'; font-src 'self' file: data:; img-src 'self' file: http: https: data: blob:; media-src 'self'; connect-src http: https: ws: wss:; frame-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+		<!-- 12/5/26 by CC -- everything the window loads is in the app, in the vendor folder, so the app starts with no network; they used to come from s3.amazonaws.com, cdnjs and Google Fonts. Where each file came from is in vendor/README.md -->
+		<link rel="stylesheet" href="vendor/fontawesome/css/all.css">
 		<!-- 10/12/26 by CC -- the bookmarks menu and the outline dialog it edits in, the includes Dave's apps use -->
-		<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Ubuntu:ital,wght@0,300;0,400;0,500;0,700;1,300;1,400;1,500;1,700"> <!-- the outline dialog's font -->
-		<script src="https://s3.amazonaws.com/scripting.com/code/includes/jquery-1.9.1.min.js"></script>
-		<link rel="stylesheet" href="https://s3.amazonaws.com/scripting.com/code/includes/bootstrap.css">
-		<script src="https://s3.amazonaws.com/scripting.com/code/includes/bootstrap.min.js"></script>
-		<script src="https://s3.amazonaws.com/scripting.com/code/includes/basic/code.js"></script>
-		<link rel="stylesheet" href="https://s3.amazonaws.com/scripting.com/code/includes/basic/styles.css">
-		<script src="https://s3.amazonaws.com/scripting.com/code/bookmarksmenu/includes.js"></script>
-		<link rel="stylesheet" href="https://s3.amazonaws.com/scripting.com/code/bookmarksmenu/includes.css">
-		<script src="https://s3.amazonaws.com/scripting.com/code/bookmarksmenu/bookmarks.js"></script>
-		<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css"> <!-- 10/30/26 by CC -- color for an XML or HTML file shown as source; see getSourceHtml -->
-		<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+		<link rel="stylesheet" href="vendor/ubuntu/ubuntu.css"> <!-- the outline dialog's font -->
+		<script src="vendor/jquery/jquery-1.9.1.min.js"></script>
+		<link rel="stylesheet" href="vendor/bootstrap/css/bootstrap.css">
+		<script src="vendor/bootstrap/js/bootstrap.min.js"></script>
+		<script src="vendor/basic/code.js"></script>
+		<link rel="stylesheet" href="vendor/basic/styles.css">
+		<script src="vendor/bookmarksmenu/includes.js"></script>
+		<link rel="stylesheet" href="vendor/bookmarksmenu/includes.css">
+		<script src="vendor/bookmarksmenu/bookmarks.js"></script>
+		<link rel="stylesheet" href="vendor/highlight/github.min.css"> <!-- 10/30/26 by CC -- color for an XML or HTML file shown as source; see getSourceHtml -->
+		<script src="vendor/highlight/highlight.min.js"></script>
 		<script src="node_modules/dompurify/dist/purify.min.js"></script> <!-- 11/19/26 by CC -- cleans the HTML a page handler sends back; see getHandlerHtml. It's in the app, not on a server: if it didn't load, a handler's HTML would not be shown -->
 		<link rel="stylesheet" href="index.css">
+		<link rel="stylesheet" href="featureApi.css"> <!-- 12/5/26 by CC -- the Preferences panel, the features' buttons and the sidebar's switches -->
 		</head>
 	<body>
 		<div class="divChrome">
@@ -81,6 +85,7 @@
 		<div class="divBookmarksMenuHolder"> <!-- the bookmarks code builds its own menu into this list; the one you see is in the menu bar, so this stays hidden -->
 			<ul id="idBookmarksList"></ul>
 			</div>
+		<script src="featureApi.js"></script> <!-- 12/5/26 by CC -- FEATURES: window.bonbon, what a feature's renderer.js is written to. The features themselves aren't listed here: the app finds them in its features folder and the shell adds a script and a link for each, see docs/features.md. They're files in the app, so the Content Security Policy above allows them as it does these -->
 		<script src="index.js"></script>
 		</body>
 	</html>

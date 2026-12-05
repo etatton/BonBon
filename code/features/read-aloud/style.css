@@ -1,0 +1,114 @@
+/* read-aloud -- 12/5/26 by CC -- the block being read, and the bar with the controls. The bar is the find bar's box, at the bottom of the window in the middle; it's fixed, so the page doesn't move when it comes and goes */
+
+.divPage .readAloudCurrent { /* the block being read: a wash of yellow that works on a light page and a dark one, drawn past the text's edges with a shadow so nothing in the page shifts */
+	background-color: rgba(255, 204, 51, 0.24);
+	box-shadow: 0 0 0 5px rgba(255, 204, 51, 0.24);
+	border-radius: 2px;
+	}
+.divPage tr.readAloudCurrent { /* a row has no shadow of its own */
+	box-shadow: none;
+	}
+.divPage .readAloudCurrent.readAloudOwnWords { /* 12/5/26 by CC -- a block with blocks inside it, a list item that holds a list: the wash would cover them too, and they aren't being said. Its own words get the highlight below */
+	background-color: transparent;
+	box-shadow: none;
+	}
+::highlight(read-aloud-current) {
+	background-color: rgba(255, 204, 51, 0.24);
+	}
+body.readAloudReading .divPage :is(h1, h2, h3, h4, h5, h6, p, li, blockquote, dt, dd, tr, .divInlineImage) { /* a click on a paragraph reads from there */
+	cursor: pointer;
+	}
+
+.divReadAloudBar {
+	display: none;
+	position: fixed;
+	left: 50%;
+	bottom: 18px;
+	transform: translateX(-50%);
+	z-index: 20;
+	align-items: center;
+	gap: 14px;
+	max-width: calc(100vw - 48px);
+	padding: 8px 14px;
+	box-sizing: border-box;
+	font-family: -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif;
+	font-size: 14px;
+	line-height: 20px;
+	color: #222; /* its own, whatever the page's stylesheet does to the body; see THE INTERFACE'S OWN TEXT COLOR in index.css */
+	background-color: white;
+	border: 1px solid #ccc;
+	border-radius: 8px;
+	box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+	}
+.divReadAloudBar.showing {
+	display: flex;
+	}
+.divReadAloudControls {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	min-width: 0;
+	}
+.divReadAloudBar i {
+	color: #444;
+	cursor: pointer;
+	}
+.divReadAloudBar i:hover {
+	color: #111;
+	}
+.divReadAloudBar i.disabled {
+	color: #ccc;
+	cursor: default;
+	}
+.divReadAloudBar i:focus {
+	outline: none;
+	}
+.divReadAloudBar i:focus-visible { /* 12/5/26 by CC -- the icons are buttons from the keyboard too; a ring shows which one Tab is on, and a click doesn't draw it */
+	outline: 2px solid #4a90d9;
+	outline-offset: 3px;
+	border-radius: 2px;
+	}
+.divReadAloudBar .buttonReadAloudPlay { /* the two icons are different widths; the others stay where they are when it changes */
+	width: 14px;
+	text-align: center;
+	}
+.divReadAloudBar .buttonReadAloudClose {
+	color: #777;
+	}
+.spanReadAloudCount { /* bootstrap floats anything with span in its class */
+	float: none;
+	margin-left: 0;
+	min-height: 0;
+	min-width: 64px;
+	text-align: center;
+	white-space: nowrap;
+	font-variant-numeric: tabular-nums;
+	color: #777;
+	}
+.divReadAloudBar select { /* the Preferences panel's menus, smaller */
+	width: auto;
+	height: auto;
+	margin: 0;
+	padding: 3px 6px;
+	font-family: inherit;
+	font-size: 13px;
+	line-height: normal;
+	color: #222;
+	background-color: white;
+	border: 1px solid #bbb;
+	border-radius: 4px;
+	box-shadow: none;
+	box-sizing: border-box;
+	outline: none;
+	}
+.divReadAloudBar select:focus {
+	border-color: #4a90d9;
+	}
+.divReadAloudBar .selectReadAloudVoice {
+	max-width: 190px;
+	min-width: 0;
+	}
+.divReadAloudMessage {
+	max-width: 460px;
+	color: #444;
+	}

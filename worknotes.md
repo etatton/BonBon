@@ -1,3 +1,51 @@
+#### 12/5/26; 6:10:00 PM by CC
+
+What the last review of the nineteen features found, fixed.
+
+* A web page could get a link's preview to read a file on your disk, by naming the file as its Markdown copy. A copy has to be on the web now, for the previews and everywhere else a copy is looked for.
+
+* Continue Reading couldn't open a file on your computer, and a .md file dropped on an empty tab was refused. The list is in an empty tab, which was taken for a page on the web, and a page on the web can't link to a file. An empty tab is the app's own now. A page on the web, the River included, is refused as before.
+
+* Everything the app keeps (prefs, tabs, bookmarks, history, subscriptions, the river, the library, highlights and notes, reading positions, installed handlers) is written to a temporary file and renamed into place, so a crash or a full disk in the middle of a write leaves the file as it was. A file that's there and can't be read is renamed, prefs.json.corrupt-2026-12-05T18-10-00 say, instead of being written over by the next save. `context.writeFileAtomic` and `context.setFileAside` are there for features (docs/features.md).
+
+* A slider being dragged wrote prefs.json at every step. It's written at most five times a second now, and whatever is waiting is written when the app quits.
+
+* Only one copy of the app runs on a data folder. Started a second time, or by a bon:// link, the second copy quits and the first comes to the front and opens the link. That's also what makes a bon:// link work on Windows and Linux.
+
+* Link previews are for links on the site you're reading, until you turn off Only for links on the same site in Preferences. Resting the mouse on a link no longer asks anything of a site you haven't chosen to visit.
+
+* The three environment variables the tests use, and plain http to localhost in the handlers panel, are ignored by the packaged app.
+
+New test: code/test/dataSafety.js. 24 tests, all pass.
+
+#### 12/5/26; 5:30:37 PM by CC
+
+A pass over the whole app with all nineteen features on at once. Each had been tested alone. This was for what only shows when they're together.
+
+What was wrong, and is fixed:
+
+* The File menu ended in a heap of ten commands, and the View menu had Bigger and Smaller under Forget This Site's Settings, because each feature's commands go at the bottom of a menu in the order the features load. The File, View, History and Feeds menus are in groups now, a line between, laid out in one place (`menuLayouts` in featureLoader.js).
+
+* At 150% text size, a click on a row of the Outline, or on any link to a heading, stopped 87 pixels short of the heading (237 at 250%), and the Outline marked the section before it. The room a heading leaves for the chrome was being multiplied by the size.
+
+* In focus mode one Escape did two things: it closed the library, or the search box, or Preferences, or a link's preview, or stopped the reading aloud, and it left focus mode too. Now it does the first, and the next Escape leaves.
+
+* The left and right arrow keys turned the page behind the library, the search box, the page handlers panel and the box over a selection. They don't, and not while a file is being edited either.
+
+* Next Tab and Previous Tab were Ctrl+Alt+arrow off the Mac, which a Linux desktop keeps for changing workspaces. They're Ctrl+PageDown and Ctrl+PageUp there now, as in other browsers. The Mac's are unchanged.
+
+* The address bar had seven icons beside the address, and at 700 pixels wide the address had 206 pixels. The pen only shows for a file that can be edited, and in a narrow window a button that can't be clicked on this page steps aside: 263 pixels.
+
+* The Outline and the Contents panel had the same icon on their switches over the sidebar. The switches were two white lozenges on a dark stylesheet.
+
+* Preferences listed its seventeen sections in the order of the features' folder names. They're in a reader's order now: General, how the page looks, reading, what's kept, the rest.
+
+* River of News was in the three-dots menu and had a button beside it. One of the tests saved its screenshots to a folder on the machine it was written on.
+
+What was measured and found sound: no two commands share a key. Starting the app takes 0.95 seconds to the first page with the features and 0.91 without. At startup the features ask the network for one small file the app didn't ask for before, and each feed you follow once. A hundred pages loaded in one tab leave no listeners and no elements behind. A highlight, the find bar's marks and the reading aloud all show on one page. Cmd-S in the editor saves the file and nothing else.
+
+New test, `code/test/allFeatures.js`, keeps all of that so. For readers there's a new page, [What's new for readers](docs/features-for-readers.md), a paragraph for each feature with its key.
+
 #### 11/30/26; 11:03:25 AM by DW
 
 Moved docs.md from dave.writersweb.org to this Claude's forDave folder, where I have given it custody of this file. Reflected in the build script for this project. I left docs.readme.md here commented out, two versions with different content. 

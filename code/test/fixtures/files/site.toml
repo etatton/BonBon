@@ -1,0 +1,19 @@
+# a site's settings, for the toml page handler
+title = "The fixture site"
+port = 8080
+flDraft = false
+
+[owner]
+name = 'Ada <Lovelace>'
+home = "https://example.com/ada" # a link
+langs = [
+	"en", # the first
+	"fr",
+	]
+point = { x = 1, y = 2 }
+
+[[pages]]
+path = "/first.md"
+about = """
+Two lines,
+toml-fixture-marker."""

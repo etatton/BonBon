@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- a reading list, for the opml page handler -->
+<opml version="2.0">
+	<head>
+		<title>Reading list &amp; feeds</title>
+	</head>
+	<body>
+		<outline text="Blogs">
+			<outline type="rss" text="Scripting News" htmlUrl="[%origin%]/about.md" xmlUrl="[%origin%]/rss.xml"/>
+			<outline text="&lt;b&gt;Bold&lt;/b&gt; words &amp;amp; a &lt;script&gt;alert(1)&lt;/script&gt;tag">
+				<outline text="A deeper line"/>
+			</outline>
+		</outline>
+		<outline type="link" text="The welcome page" url="[%origin%]/2026/11/02/welcome.md"/>
+		<outline type="include" text="The site's table of contents" url="[%origin%]/.well-known/toc.opml"/>
+		<outline text="A bad link" url="javascript:alert(1)"/>
+		<outline text="opml-fixture-marker"/>
+	</body>
+</opml>

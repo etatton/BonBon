@@ -1,0 +1,20 @@
+---
+# a settings file, for the yaml page handler
+title: The fixture settings
+urlHome: https://example.com/home   # where it starts
+count: 3
+quoted: "a: colon, and a # that isn't a comment"
+author:
+  name: Ada <Lovelace>
+  langs: [en, fr]
+tags:
+- one
+- two
+pages:
+  - name: first
+    path: /first.md
+  - name: second
+notes: |
+  Line one.
+  Line two, yaml-fixture-marker.
+---

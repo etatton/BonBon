@@ -209,6 +209,9 @@ function getHandlerWindow () { //the window nobody sees; made the first time a h
 			contextIsolation: true,
 			nodeIntegration: false,
 			nodeIntegrationInWorker: false,
+			nodeIntegrationInSubFrames: false, //12/5/26 by CC -- these three were the defaults; said, like the others, so a new version of the engine can't change them under us
+			allowRunningInsecureContent: false,
+			webviewTag: false,
 			webSecurity: true,
 			partition: namePartition
 			}
