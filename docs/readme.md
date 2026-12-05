@@ -108,6 +108,12 @@ A site can say things about itself in an optional file at `/.well-known/bonbon.j
 
 
 
+### What's new for readers
+
+*This section was written by Claude.*
+
+Nineteen features were added on 12/5/26: the size of the text, focus mode, read aloud, an outline of the page, link previews, feeds and a River of News, a library of everything you've read with search, highlights and notes, an editor for your own files, and more. [What's new for readers](features-for-readers.md) has a paragraph for each, with its key. How a feature is written is in [Features](features.md).
+
 ### Basic AI skill doc
 
 This is the [handoff doc](bonbonSkillFromClaude.md) that Dave asked Claude to write for other AI apps, but it will also be useful to humans.
