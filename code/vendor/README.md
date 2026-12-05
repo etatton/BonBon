@@ -6,13 +6,15 @@ Everything the window loads that isn't BonBon's own code. These files used to be
 
 DOMPurify is not here; it's an npm package, loaded from `node_modules/dompurify`.
 
-To update a file, get the new copy from its origin, below, and put it in the same place. Three files are changed from their originals, the changes are listed with them.
+To update a file, get the new copy from its origin, below, and put it in the same place. Four files are changed from their originals, the changes are listed with them.
 
 ## jquery
 
-* `jquery/jquery-1.9.1.min.js` -- https://s3.amazonaws.com/scripting.com/code/includes/jquery-1.9.1.min.js
+* `jquery/jquery-1.9.1.min.js` -- https://s3.amazonaws.com/scripting.com/code/includes/jquery-1.9.1.min.js **changed**
 
 jQuery 1.9.1, (c) 2005, 2012 jQuery Foundation, Inc. MIT license, https://jquery.org/license
+
+The change to jquery-1.9.1.min.js, 12/5/26: one test jQuery makes of the browser when it loads. To learn whether submit, change and focusin events bubble, it gave a scrap element an `onsubmit="t"` attribute, then `onchange` and `onfocusin`, a trick for old Internet Explorer. The Chromium in Electron 45 counts each of those as inline script the moment it's set, the window's Content Security Policy refuses it, and three errors were in the console every time the app started. The test now only asks whether the window has the event, `(c="on"+f)in e` in place of `d.setAttribute(c="on"+f,"t"),...=c in e||d.attributes[c].expando===!1`, which in Chromium gives the same three answers the original did (true, true, false). Nothing else is different.
 
 ## bootstrap
 

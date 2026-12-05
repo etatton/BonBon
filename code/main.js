@@ -379,6 +379,14 @@ function createWindow () {
 		trafficLightPosition: {x: 14, y: 13},
 		webPreferences: {
 			preload: pathTool.join (__dirname, "preload.js"),
+			sandbox: true, //12/5/26 by CC -- LOCKED DOWN, AND SAID SO. The shell's page runs in Chromium's sandbox, in a world apart from preload.js, with no Node in it, in its workers or its frames, and no webview tag. All of these were Electron's defaults already; they're spelled out so a new version of the engine can't change them under us, and so a reader of this file can see them. preload.js needs only contextBridge and ipcRenderer, which the sandbox allows
+			contextIsolation: true,
+			nodeIntegration: false,
+			nodeIntegrationInWorker: false,
+			nodeIntegrationInSubFrames: false,
+			webSecurity: true,
+			allowRunningInsecureContent: false,
+			webviewTag: false,
 			plugins: true //11/21/26 by CC -- Chromium's PDF viewer, for a PDF shown in a tab
 			}
 		};
@@ -435,7 +443,16 @@ ipcMain.handle ("mdBrowser.openSourceWindow", function (event, theUrl, theSource
 		width: 800,
 		height: 700,
 		title: "view-source:" + theUrl,
-		webPreferences: {contextIsolation: true, nodeIntegration: false}
+		webPreferences: { //12/5/26 by CC -- every one of them said, see LOCKED DOWN in createWindow; this window has no preload script, so the page in it can't ask the app for anything
+			sandbox: true,
+			contextIsolation: true,
+			nodeIntegration: false,
+			nodeIntegrationInWorker: false,
+			nodeIntegrationInSubFrames: false,
+			webSecurity: true,
+			allowRunningInsecureContent: false,
+			webviewTag: false
+			}
 		});
 	sourceWindow.loadURL ("data:text/html;charset=utf-8," + encodeURIComponent (htmltext));
 	});
@@ -544,7 +561,7 @@ ipcMain.handle ("mdBrowser.showContextMenu", function (event, theParams) {
 	const theTemplate = [];
 	if (theParams.linkUrl !== undefined) {
 		theTemplate.push ({label: "Open Link in New Tab", click: function () {sendCommand ("openUrlInNewTab", theParams.linkUrl);}});
-		theTemplate.push ({label: "Copy Link Address", click: function () {clipboard.writeText (theParams.linkUrl);}});
+		theTemplate.push ({label: "Copy Link Address", click: function () {setClipboardText (theParams.linkUrl);}});
 		theTemplate.push ({type: "separator"});
 		}
 	theTemplate.push ({label: "View Page Source", click: function () {sendCommand ("viewSource");}});
@@ -556,22 +573,51 @@ ipcMain.handle ("mdBrowser.showContextMenu", function (event, theParams) {
 	gorf2000; Dave: "i expect right click to get a menu"). Chrome's: Cut,
 	Copy, Paste, Paste and Go, Select All.  */
 
+function getClipboardText () { //12/5/26 by CC -- THE CLIPBOARD ANSWERS LATER. In Electron 44 clipboard.readText stopped answering with the text and started answering with a promise for it, the web's way; before that it's the text itself. Promise.resolve takes either. Answers a promise for the text, "" when it can't be read
+	try {
+		return (Promise.resolve (clipboard.readText ()).then (function (theText) {
+			return ((typeof theText === "string") ? theText : "");
+			}, function (err) {
+				return ("");
+				}));
+		}
+	catch (err) {
+		return (Promise.resolve (""));
+		}
+	}
+function setClipboardText (theText) { //12/5/26 by CC -- and writeText answers with a promise too; when the text can't be put there the console says why
+	try {
+		Promise.resolve (clipboard.writeText (theText)).catch (function (err) {
+			console.log ("Can't put the text on the clipboard because " + err.message);
+			});
+		}
+	catch (err) {
+		console.log ("Can't put the text on the clipboard because " + err.message);
+		}
+	}
+
 ipcMain.handle ("mdBrowser.showAddressMenu", function (event) {
-	const theClipboardText = clipboard.readText ().trim ();
-	const theTemplate = [
-		{role: "cut"},
-		{role: "copy"},
-		{role: "paste"},
-		{label: "Paste and Go", enabled: theClipboardText.length > 0, click: function () {sendCommand ("openUrl", theClipboardText);}},
-		{type: "separator"},
-		{role: "selectAll"}
-		];
-	Menu.buildFromTemplate (theTemplate).popup ({window: mainWindow});
+	return (getClipboardText ().then (function (theText) { //12/5/26 by CC -- the menu is built when the clipboard has answered
+		const theClipboardText = theText.trim ();
+		const theTemplate = [
+			{role: "cut"},
+			{role: "copy"},
+			{role: "paste"},
+			{label: "Paste and Go", enabled: theClipboardText.length > 0, click: function () {sendCommand ("openUrl", theClipboardText);}},
+			{type: "separator"},
+			{role: "selectAll"}
+			];
+		if (mainWindow !== undefined) {
+			Menu.buildFromTemplate (theTemplate).popup ({window: mainWindow});
+			}
+		}));
 	});
 
 /*  11/27/26 by CC -- OPEN LOCAL FILE. The system's file dialog; the file
 	chosen opens in a tab, by its file: address. The reading is done in
 	pageRequests.js, see LOCAL FILES there.  */
+
+var folderLastOpened; //12/5/26 by CC -- where Open local file... starts, for this run of the app; assigned when a file is chosen
 
 function openLocalFileCommand () {
 	if (mainWindow === undefined) {
@@ -579,6 +625,7 @@ function openLocalFileCommand () {
 		}
 	dialog.showOpenDialog (mainWindow, {
 		title: "Open local file",
+		defaultPath: folderLastOpened, //12/5/26 by CC -- the folder the last file came from. The system's dialog used to remember that itself; since Electron 43 a dialog that isn't told where to start starts in Downloads every time. Undefined the first time, and then that's where it starts
 		properties: ["openFile"],
 		filters: [
 			{name: "Markdown", extensions: ["md", "markdown"]},
@@ -586,6 +633,7 @@ function openLocalFileCommand () {
 			]
 		}).then (function (theResult) {
 			if (!theResult.canceled && (theResult.filePaths.length > 0)) {
+				folderLastOpened = pathTool.dirname (theResult.filePaths [0]); //12/5/26 by CC
 				sendCommand ("openFile", require ("url").pathToFileURL (theResult.filePaths [0]).href);
 				}
 			});

@@ -100,6 +100,8 @@ Our runtime engine
 
 * We don't update it on Google's schedule, and it can be swapped out later.
 
+* 12/5/26: the engine was moved from Electron 22.3.27 (Chromium 108, which stopped getting security fixes in 2023) to Electron 45.6.1 (Chromium 156), the owner's decision, so the browser runs on an engine that's still being patched. It's still pinned to one exact version, and it moves when we decide, not when a new one comes out. The new engine needs macOS 13 or later, Windows 10 or later, and a 64-bit machine.
+
 ### Source of truth
 
 The source of truth is the web. When a question comes up about how the browser should behave, the answer is what the web does.
