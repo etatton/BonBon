@@ -1,0 +1,58 @@
+# Testing BonBon
+
+Tests run the real app, with Playwright's Electron driver, against a small local site. They never go to the network for a page and never touch your own data folder.
+
+## Running
+
+From the `code` folder, after `npm install`:
+
+	npm test                              # the smoke test
+	xvfb-run -a node test/smoke.js        # the same thing; any test runs this way
+
+`xvfb-run` is for a Linux machine with no display; on a Mac it's just `node test/smoke.js`. Playwright must be installed where node can find it (globally, with NODE_PATH pointing there); it isn't one of the app's packages. A test prints `PASS name` or `FAIL name: why`, and exits with 1 when it fails. Screenshots go in `test/output` (not in git), or the folder `BONBON_TEST_SHOTS` names.
+
+## Writing a feature test
+
+Make `test/myfeature.js`, starting from `smoke.js`:
+
+	const harness = require ("./harness.js");
+	
+	harness.runTest ("my feature", async function () {
+		const theApp = await harness.launchApp ();
+		try {
+			await harness.waitForPage (theApp, {text: "Welcome to the BonBon test site"}); //the home page
+			await harness.openUrl (theApp, "/2026/11/09/longread.md", {text: "longread-top-marker"});
+			await theApp.page.click (".buttonSource"); //theApp.page is a Playwright Page on the shell, index.html
+			harness.assert ((await harness.getPageText (theApp)).indexOf ("title: The long read") !== -1, "the source should show.");
+			await harness.screenshot (theApp, "test/output/myfeature.png");
+			}
+		finally {
+			await harness.close (theApp);
+			}
+		});
+
+## What the harness gives you
+
+* `startServer ({folder})` -- the fixture site on a free port: `{origin, urlHome, requests, close}`. `requests` lists what the app asked for, `{method, path, accept}`. `/search?q=` is the site's search, `/hello` its hit counter.
+* `launchApp ({server, urlHome, config, dataFolder, env, args})` -- starts a server if you don't pass one, makes a fresh temporary data folder, starts the app: `{page, electronApp, server, dataFolder, consoleMessages, pageErrors}`. `config` sets values in the data folder's config.json, `{flCalendar: true}` say. Pass `dataFolder` to keep one between two launches.
+* `waitForPage (theApp, {url, text, timeout})` -- waits until the tab in front has loaded a page whose address ends with `url` (or matches it, a RegExp) and whose text has `text`. Give `text` whenever you can; it's what proves the new page is drawn.
+* `openUrl (theApp, url, options)` -- types the address in the address bar, presses Return, waits. `/path` is on the test's server.
+* `getState (theApp)` -- `{url, title, text, ctTabs, ixCurrentTab, scrollY}`. `getPageText (theApp)` -- the page's text, without the chrome.
+* `screenshot (theApp, path)`, `close (theApp)`, `assert (flCondition, message)`, `runTest (name, asyncFunction)`.
+
+In `theApp.page.evaluate` the shell's own globals are there: `currentTab ()`, `tabs`, `loadUrl`, `config`. For the main process use `theApp.electronApp.evaluate`.
+
+## The fixture site
+
+`test/fixtures`, served from the root of `http://localhost:<port>/`:
+
+* `index.md` -- the home page, also served at `/`; links to every page, to a missing page and to a picture.
+* `2026/11/02/welcome.md` -- short, with a captioned picture. `2026/11/09/longread.md` -- several screens, headings h1 to h6, markers at top, middle and bottom. `2026/11/16/formatting.md` -- code blocks, a table, lists, a quote, pictures, HTML to strip. `2026/11/23/feeds.md` -- links to `rss.xml`. `2026/12/01/macros.md` -- front matter macros. `about.md`.
+* `.well-known/toc.opml` -- all seven pages, in that order (the arrows), years, months and days (the calendar, with `flCalendar`). `.well-known/bonbon.json` -- `urlSearch`.
+* `rss.xml`, `favicon.ico`, `images/`.
+
+In an `.opml`, `.json` or `.xml` fixture `[%origin%]` becomes the server's address. Each page ends with a marker, `welcome-aboard-marker` for one, to wait for. Add pages freely; if you add one to `toc.opml`, the arrows of its neighbors change.
+
+## How the app knows it's a test
+
+Two environment variables, read in `main.js` (FOR TESTING): `BONBON_DATA_FOLDER`, the data folder to use, and `BONBON_HOME_URL`, the home page. The harness sets both, and points `urlHitCounterServer` at the fixture server.

@@ -33,6 +33,18 @@ var config = {
 	};
 var mainWindow; //assigned by createWindow
 
+/*  12/5/26 by CC -- FOR TESTING. Two environment variables, so a test
+	can run the app without touching the reader's own data folder or
+	the network; see test/harness.js. BONBON_DATA_FOLDER is the data
+	folder to use in place of the system's, a fresh temporary one for
+	each test run. BONBON_HOME_URL is the home page, over what
+	config.json says, the test's local server. Neither is set when a
+	person runs the app, and then nothing here does anything.  */
+
+if ((process.env.BONBON_DATA_FOLDER !== undefined) && (process.env.BONBON_DATA_FOLDER.length > 0)) {
+	app.setPath ("userData", pathTool.resolve (process.env.BONBON_DATA_FOLDER)); //before the app is ready, so everything Electron keeps goes there too
+	}
+
 function readConfig () { //10/16/26 by CC -- config.json lives in the data folder, the way Atlantis does it; the one in the app is the seed
 
 	/*  The first run copies the app's config.json to the data folder.
@@ -57,6 +69,9 @@ function readConfig () { //10/16/26 by CC -- config.json lives in the data folde
 		}
 	catch (err) {
 		console.log ("Can't read " + pathConfig + " because " + err.message);
+		}
+	if ((process.env.BONBON_HOME_URL !== undefined) && (process.env.BONBON_HOME_URL.length > 0)) { //12/5/26 by CC -- a test's home page, see FOR TESTING above
+		config.urlHomePage = process.env.BONBON_HOME_URL;
 		}
 	}
 
