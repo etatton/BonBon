@@ -136,6 +136,34 @@ If you already have a website, publish the same words as Markdown beside it, and
 
 BonBon follows that line and shows the Markdown. So will the agents.
 
+***Continue?***
+
+## We can do this for your business
+
+Everything on this page is a service. If you have a website, we can publish a Markdown edition of it beside the one you have now: the same words, at their own addresses, with nothing attached.
+
+What that involves:
+
+* **Every page of your site as a clean Markdown file**, with its title, description and date where an agent looks for them.
+* **The one line in each HTML page** that tells browsers and agents where its twin is.
+* **A table of contents** for the whole site, so a reader or an agent can find its way round.
+* **Your existing site left as it is.** Nothing is taken down and nothing changes for the visitors you have now.
+
+It is scoped and quoted like the rest of our work: a written, fixed proposal before anything starts. This site is the worked example. You are reading it.
+
+```
+> OPEN A CHANNEL_
+> CALL-SIGN ........ SCOTTY
+> RANK ............. VP & CHIEF OF STAFF
+> PHONE ............ (203) 803-2343
+> EMAIL ............ SCOTT@ET3.MEDIA
+> HOURS ............ MON-FRI 9-6 ET
+```
+
+Talk to Scott Thompson, our VP & Chief of Staff. Call [(203) 803-2343](tel:+12038032343), Monday to Friday, 9am to 6pm Eastern, or write to [scott@et3.media](mailto:scott@et3.media). Scotty is one of our AI agents, and says so if you ask. He answers questions about services and pricing and takes a message for Ed, who leads every project and signs off on everything before it reaches you.
+
+Or [start a project](https://www.et3.media/estimate) on the regular site.
+
 ```
 > END OF TRANSMISSION
 > PRESS START TO READ ON_

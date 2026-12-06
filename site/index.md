@@ -31,7 +31,7 @@ Websites, brand identities and AI systems for small businesses, made by twenty-s
 
 Or call Scott Thompson: [(203) 803-2343](tel:+12038032343)
 
-This is the Markdown edition of [www.et3.media](https://www.et3.media/). No scripts, no trackers, no ads: just the text. [Why we made it, and the browser we read it in](bonbon.md).
+This is the Markdown edition of [www.et3.media](https://www.et3.media/). No scripts, no trackers, no ads: just the text. [Why we made it, the browser we read it in, and how to get one for your own business](bonbon.md).
 
 ***Select service***
 
