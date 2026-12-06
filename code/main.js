@@ -54,7 +54,7 @@ var config = {
 	windowWidth: 1000,
 	windowHeight: 800,
 	maxRedirects: 10,
-	urlHomePage: "https://dave.writersweb.org/",
+	urlHomePage: "https://raw.githubusercontent.com/etatton/BonBon/main/site/bonbon.md", //12/6/26 by CC -- this fork opens on its own page, a Markdown file in the repo's site folder that says what BonBon is and what the fork adds; it was dave.writersweb.org
 	maxHistoryMenuItems: 25, //10/12/26 by CC -- how many recently visited pages the History menu lists
 	flBookmarksBar: true, //10/13/26 by CC -- the bookmarks bar under the address bar, Chrome's; the user can turn it off
 	flLavenderLines: false, //11/7/26 by CC -- the dotted outlines on the chrome's parts and the page, the lining-up aid; off unless the user wants them (Dave, on a bug report: "especially visible on black backgrounds")
