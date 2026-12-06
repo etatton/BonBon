@@ -115,6 +115,21 @@ if (!flOnlyCopy) {
 	app.quit ();
 	}
 
+/*  12/6/26 by CC -- THE HOME PAGE WE USED TO SHIP. The data folder's
+	config.json is the person's file, and Dave's app keeps its own in a
+	folder of the same name. So someone who ran his BonBon, or an early
+	build of this one, and then installs this edition still opens on the
+	page that copy was seeded with, and never sees ours. A home page that
+	is exactly one an earlier copy shipped wasn't chosen by anyone, so it
+	moves to the current one, once, and the file is rewritten to say so.
+	Any other address is the person's choice and is left alone.  */
+
+const homePagesWeShipped = [
+	"https://dave.writersweb.org/",
+	"https://dave.writersweb.org/index.md",
+	"https://raw.githubusercontent.com/etatton/BonBon/main/site/bonbon.md"
+	];
+
 function readConfig () { //10/16/26 by CC -- config.json lives in the data folder, the way Atlantis does it; the one in the app is the seed
 
 	/*  The first run copies the app's config.json to the data folder.
@@ -133,6 +148,15 @@ function readConfig () { //10/16/26 by CC -- config.json lives in the data folde
 		}
 	try {
 		const jstruct = JSON.parse (fs.readFileSync (pathConfig).toString ());
+		if (homePagesWeShipped.includes (jstruct.urlHomePage)) { //12/6/26 by CC -- see below
+			jstruct.urlHomePage = config.urlHomePage;
+			try {
+				fs.writeFileSync (pathConfig, JSON.stringify (jstruct, undefined, "\t"));
+				}
+			catch (err) {
+				console.log ("Can't update " + pathConfig + " because " + err.message);
+				}
+			}
 		for (var x in jstruct) {
 			config [x] = jstruct [x];
 			}
