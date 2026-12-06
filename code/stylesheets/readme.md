@@ -4,6 +4,8 @@ The look of a page in BonBon is the reader's, not the writer's. This folder hold
 
 The five that come with the app were designed with Claude in the browser on October 27, 2026, and Dave accepted them as they came: Newsprint, Basic (the default, called Reader for its first day), Classic, Mono and Book. The `fonts` folder holds the web fonts they use, so they work offline.
 
+A sixth, Arcade, was added in this fork on December 6, 2026: neon on a night sky, in the colors and faces of www.et3.media, and the default here (`nameDefaultStylesheet` in config.json). It has no light side. A line of bold italics on its own (`***Now playing***`) is drawn as a small console label.
+
 ## The page they style
 
 ```html

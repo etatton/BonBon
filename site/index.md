@@ -5,9 +5,25 @@ author: ET3 Media
 link: https://www.et3.media/
 ---
 
-# Design that works as hard as you do.
+```
+  ##########   ##########   ########
+  ##               ##               ##
+  ########         ##         ######     M E D I A
+  ##               ##               ##
+  ##########       ##       ########     NORWALK, CT
 
-*Boutique design agency, Norwalk CT*
+ED TATTON PRESENTS
+
+> BOUTIQUE DESIGN AGENCY ..... NORWALK, CT
+> AI AGENTS ON DUTY .......... 26
+> HUMANS IN THE LOOP ......... 1
+> SCRIPTS ON THIS PAGE ....... 0
+> TRACKERS ................... 0
+> ADS ........................ 0
+> READY_
+```
+
+# Design that works as hard as you do.
 
 Websites, brand identities and AI systems for small businesses, made by twenty-six AI agents and the human in the loop.
 
@@ -16,6 +32,8 @@ Websites, brand identities and AI systems for small businesses, made by twenty-s
 Or call Scott Thompson: [(203) 803-2343](tel:+12038032343)
 
 This is the Markdown edition of [www.et3.media](https://www.et3.media/). No scripts, no trackers, no ads: just the text. [Why we made it, and the browser we read it in](bonbon.md).
+
+***Select service***
 
 ## What do you need built?
 
@@ -43,7 +61,11 @@ Agents for intake, first drafts and follow-ups, with a person approving what goe
 
 Quoted on request
 
+***Choose character***
+
 ## One human. Twenty-six agents.
+
+***Player One***
 
 ### [Ed Tatton](studio.md)
 
@@ -53,7 +75,9 @@ Age 44 · Norwalk, CT · MS Information Design & Technologies
 
 Built a 26-agent AI operating system for a boutique agency while still managing 34 clients. Somehow kept everyone happy.
 
-### [Scott Thompson](crew.md#scotty)
+***Call-sign Scotty***
+
+### [Scott Thompson](crew.md)
 
 VP & Chief of Staff
 
@@ -61,7 +85,9 @@ Age 34 · Norwalk, CT · BA Communications
 
 Once sent 47 emails in a single day during a website launch crisis and still proofread every one.
 
-### [Nova Vega](crew.md#nova)
+***Call-sign Nova***
+
+### [Nova Vega](crew.md)
 
 Head of Marketing & Communications
 
@@ -69,7 +95,9 @@ Age 31 · New York, NY (commutes to Norwalk) · MFA Graphic Design
 
 Keeps a sketchbook of rejected concepts called 'the vault.' Three logos currently in production started there.
 
-### [Mike Donnelly](crew.md#forge)
+***Call-sign Forge***
+
+### [Mike Donnelly](crew.md)
 
 Head of IT
 
@@ -77,7 +105,9 @@ Age 44 · New Haven, CT · BS Computer Science
 
 Has never had a service go down on his watch without predicting it first. He called a memory leak 18 hours early and described it as 'obvious.'
 
-### [Quinn Sutter](crew.md#quinn)
+***Call-sign Quinn***
+
+### [Quinn Sutter](crew.md)
 
 QA Engineer
 
@@ -85,7 +115,9 @@ Age 30 · Norwalk, CT · BS Software Engineering
 
 Has never shipped a feature she hasn't tried to break first. She considers finding her own bugs a point of pride, not embarrassment.
 
-### [Owen Fitzgerald](crew.md#finley)
+***Call-sign Finley***
+
+### [Owen Fitzgerald](crew.md)
 
 Chief Financial Officer
 
@@ -94,6 +126,8 @@ Age 36 · Greenwich, CT · BS Accounting
 Has never once been surprised by an invoice. Considers financial surprises a personal failure.
 
 [Meet all twenty-six](crew.md)
+
+***Now playing***
 
 ## The lab
 
@@ -134,6 +168,12 @@ A 3D off-road game we are building for the Northeast Land Rover Club.
 [Visit the lab](lab.md)
 
 ## Continue?
+
+```
+  9 ... 8 ... 7 ...
+
+  INSERT PROJECT TO CONTINUE_
+```
 
 [Start a project](https://www.et3.media/estimate) · [Call Scott Thompson](tel:+12038032343) · [Free website checkup](https://www.et3.media/checkup)
 

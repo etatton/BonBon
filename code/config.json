@@ -3,6 +3,7 @@
 	"windowHeight": 800,
 	"maxRedirects": 10,
 	"urlHomePage": "https://raw.githubusercontent.com/etatton/BonBon/main/site/bonbon.md",
+	"nameDefaultStylesheet": "arcade",
 	"maxHistoryMenuItems": 25,
 	"flBookmarksBar": true,
 	"flLavenderLines": false,

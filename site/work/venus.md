@@ -6,6 +6,10 @@ link: "https://www.et3.media/work/venus"
 image: "https://www.et3.media/work/web/venus.png"
 ---
 
+```
+> ET3 MEDIA // WORK // VENUS SUPPLY_
+```
+
 # Venus Supply
 
 *Industrial supply · Website + Brand*

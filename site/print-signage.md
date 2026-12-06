@@ -5,6 +5,10 @@ author: ET3 Media
 link: https://www.et3.media/print-signage
 ---
 
+```
+> ET3 MEDIA // PRINT & SIGNAGE_
+```
+
 # Print and signage that represent your business in the real world
 
 Business cards, brochures, banners, building signs and vehicle graphics. ET3 designs the artwork here in Norwalk and Ed signs off on every piece; printing, fabrication and installation go through trusted local vendors he coordinates.

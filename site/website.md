@@ -5,6 +5,10 @@ author: ET3 Media
 link: https://www.et3.media/website
 ---
 
+```
+> ET3 MEDIA // WEBSITES_
+```
+
 # Custom websites that load fast and get found
 
 Mobile-first sites for small businesses, built so both people and AI assistants can find you. Clear pricing, three rounds of revisions, and a written proposal before any work starts.

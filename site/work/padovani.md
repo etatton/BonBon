@@ -6,6 +6,10 @@ link: "https://www.et3.media/work/padovani"
 image: "https://www.et3.media/work/web/padovani.png"
 ---
 
+```
+> ET3 MEDIA // WORK // PADOVANI ASSET MANAGEMENT_
+```
+
 # Padovani Asset Management
 
 *Finance · Websites*

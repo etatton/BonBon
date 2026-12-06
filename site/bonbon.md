@@ -5,23 +5,43 @@ author: "Ed Tatton"
 pubDate: "Sun, 06 Dec 2026 00:00:00 GMT"
 ---
 
+```
+  ##########   ##########   ########
+  ##               ##               ##
+  ########         ##         ######     M E D I A
+  ##               ##               ##
+  ##########       ##       ########     NORWALK, CT
+
+> LOADING PAGE ............... OK
+> SCRIPTS .................... 0
+> TRACKERS ................... 0
+> ADS ........................ 0
+> COOKIE BANNERS ............. 0
+> WORDS ...................... ALL OF THEM
+> READY_
+```
+
 # After the website
 
-*A web of plain text, for the agents who read it and the people who still want to.*
+A web of plain text, for the agents who read it and the people who still want to.
 
 You are reading a Markdown file. Nothing else came with it. No script ran when it opened, nothing measured how far you scrolled, and nobody bid for the space beside this paragraph. Your browser decided how it looks. We only supplied the words.
 
 That used to be how the web worked. This page is about getting it back, the browser that makes it possible, and what we added to that browser.
 
+***Level 1***
+
 ## The website is not where people are any more
 
-For thirty years the answer to "how do I reach people?" was "build a website." It is a weaker answer every month.
+For thirty years the answer to “how do I reach people?” was “build a website.” It is a weaker answer every month.
 
 More and more often the first reader of a page is not a person. It is an agent: an assistant looking something up for someone, a search engine composing an answer, a model deciding whether your business is the one to recommend. An agent does not see your layout, your animation or your cookie banner. It wants the text, and everything else on the page is weight it has to dig through to find it.
 
 The people who do still arrive are tired. They have learned that a modern page is a negotiation: accept the tracking, close the pop-up, scroll past the ads, find the paragraph you came for. What they want is what the agent wants. They want the text.
 
 We run a design agency on twenty-six AI agents and one human in the loop, so we see both sides of this every day. Our agents read the web for a living. They would much rather read this.
+
+***Level 2***
 
 ## One file, both readers
 
@@ -30,6 +50,8 @@ Markdown is plain text with a few marks for headings, links, lists and emphasis.
 So the idea is simple. Publish the writing as Markdown, at an address. A person opens it in a browser that draws it well. An agent fetches the same file and needs no cleanup. There is one source, it is the real text, and there is nowhere in it to hide an ad or a tracker, because the format has no place to put one.
 
 This whole site is published that way. The Markdown edition of ET3 Media starts at [the home page](index.md): [the work](work/index.md), [what a website costs](website.md), [the crew](crew.md), [the blog](blog/index.md). The regular site is still at [www.et3.media](https://www.et3.media/) for the things that need to be an app, like the estimate form and the games. Everything that is just words is here.
+
+***Level 3***
 
 ## BonBon, Dave Winer's browser for the Markdown web
 
@@ -46,6 +68,8 @@ BonBon is a browser whose native format is Markdown instead of HTML. Its [charte
 * The reader is in control: the reader picks the stylesheet, and can add their own.
 
 The original project, with Dave's own builds, docs and worknotes, is at [github.com/scripting/bonBon](https://github.com/scripting/bonBon). If you want the browser as its author ships it, that is where to get it. It is MIT licensed, which is why what follows was possible.
+
+***Level 4 · Power-ups***
 
 ## What we added
 
@@ -86,13 +110,21 @@ Our edition is a fork: Dave's browser, with twenty additions aimed at one thing,
 
 A paragraph on each, with its key, is in [What's new for readers](https://github.com/etatton/BonBon/blob/main/docs/features-for-readers.md). The source is at [github.com/etatton/BonBon](https://github.com/etatton/BonBon).
 
+***Insert coin***
+
 ## Get it
+
+```
+> SELECT YOUR MACHINE_
+```
 
 Our edition, for [Mac (Apple silicon)](https://github.com/etatton/BonBon/releases/latest/download/mac.zip), [Mac (Intel)](https://github.com/etatton/BonBon/releases/latest/download/mac-intel.zip), [Windows](https://github.com/etatton/BonBon/releases/latest/download/windows.zip), [Linux](https://github.com/etatton/BonBon/releases/latest/download/linux.zip) and [Raspberry Pi](https://github.com/etatton/BonBon/releases/latest/download/raspberry.zip). The [download page](https://github.com/etatton/BonBon/blob/main/download/readme.md) says how to open each one.
 
 These are early builds and they are not signed with a developer certificate, so your computer will ask you to confirm before it opens them the first time.
 
 Dave Winer's original is on [his download page](https://github.com/scripting/bonBon/tree/main/download).
+
+***Player Two***
 
 ## If you publish anything
 
@@ -103,6 +135,11 @@ If you already have a website, publish the same words as Markdown beside it, and
 `<link rel="alternate" type="text/markdown" href="/your-page.md">`
 
 BonBon follows that line and shows the Markdown. So will the agents.
+
+```
+> END OF TRANSMISSION
+> PRESS START TO READ ON_
+```
 
 ---
 

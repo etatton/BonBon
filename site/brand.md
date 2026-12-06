@@ -5,6 +5,10 @@ author: ET3 Media
 link: https://www.et3.media/brand
 ---
 
+```
+> ET3 MEDIA // BRANDING_
+```
+
 # A brand that works as hard as you do
 
 A logo, a colour palette and a type system that hold together everywhere your business shows up — your website, your cards, your signs, your van. Made in Norwalk, sized for a small business.

@@ -5,6 +5,10 @@ author: ET3 Media
 link: https://www.et3.media/studio
 ---
 
+```
+> ET3 MEDIA // STUDIO_
+```
+
 # Meet the person behind the work
 
 ET3 Media is a boutique design agency in Norwalk, CT: twenty-six AI agents and one human in the loop, Ed Tatton, who leads every project and signs off on everything.
