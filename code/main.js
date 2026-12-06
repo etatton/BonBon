@@ -54,7 +54,7 @@ var config = {
 	windowWidth: 1000,
 	windowHeight: 800,
 	maxRedirects: 10,
-	urlHomePage: "https://raw.githubusercontent.com/etatton/BonBon/main/site/bonbon.md", //12/6/26 by CC -- this fork opens on its own page, a Markdown file in the repo's site folder that says what BonBon is and what the fork adds; it was dave.writersweb.org
+	urlHomePage: "https://www.et3.media/bonbon.md", //12/6/26 by CC -- this fork opens on its own page on ET3 Media's site, a Markdown file that says what BonBon is and what the fork adds; it was the copy in this repo's site folder, and before that dave.writersweb.org
 	nameDefaultStylesheet: "arcade", //12/6/26 by CC -- this fork opens in Arcade, the neon stylesheet made for its home page; the reader changes it with the A, as ever
 	maxHistoryMenuItems: 25, //10/12/26 by CC -- how many recently visited pages the History menu lists
 	flBookmarksBar: true, //10/13/26 by CC -- the bookmarks bar under the address bar, Chrome's; the user can turn it off
