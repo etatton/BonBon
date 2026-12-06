@@ -2,7 +2,7 @@
 	"windowWidth": 1000,
 	"windowHeight": 800,
 	"maxRedirects": 10,
-	"urlHomePage": "https://raw.githubusercontent.com/etatton/BonBon/main/site/bonbon.md",
+	"urlHomePage": "https://www.et3.media/bonbon.md",
 	"nameDefaultStylesheet": "arcade",
 	"maxHistoryMenuItems": 25,
 	"flBookmarksBar": true,
