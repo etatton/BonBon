@@ -501,7 +501,12 @@ async function testBigSite () {
 		for (var ixName = 0; ixName < theNames.length; ixName++) { //and light: dark words, a bar a little darker than the page
 			await useStylesheet (theNames [ixName]);
 			var rowColors = await getRowColors (".tocTreeRow.tocTreeCurrent");
-			harness.assert ((rowColors.page > 200) && (rowColors.background > 190) && (rowColors.background < rowColors.page) && (rowColors.background - rowColors.text > 100), "in " + theNames [ixName] + ", light, the page's line should be dark words on a light bar; the colors were " + JSON.stringify (rowColors) + ".");
+			if (rowColors.page < 60) { //12/6/26 by CC -- a stylesheet with no light side (Arcade, a neon sign) is dark here too: light words on a dark bar, as above
+				harness.assert ((rowColors.background < 90) && (rowColors.text - rowColors.background > 100) && (rowColors.background > rowColors.page), "in " + theNames [ixName] + ", which is always dark, the page's line should be light words on a dark bar that stands out; the colors were " + JSON.stringify (rowColors) + ".");
+				}
+			else {
+				harness.assert ((rowColors.page > 200) && (rowColors.background > 190) && (rowColors.background < rowColors.page) && (rowColors.background - rowColors.text > 100), "in " + theNames [ixName] + ", light, the page's line should be dark words on a light bar; the colors were " + JSON.stringify (rowColors) + ".");
+				}
 			}
 		await useStylesheet (nameBefore);
 		await thePage.mouse.move (0, 0);

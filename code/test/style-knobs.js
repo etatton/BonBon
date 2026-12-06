@@ -120,7 +120,7 @@ harness.runTest ("style-knobs", async function () {
 		//the panel: the pills, then the knobs, once
 		await openPanel (theApp);
 		var theMeasures = await measure (theApp);
-		harness.assert (theMeasures.ctPills === 5, "the five pills should still be in the panel, not " + theMeasures.ctPills + ".");
+		harness.assert (theMeasures.ctPills === 6, "the six pills should still be in the panel, not " + theMeasures.ctPills + ".");
 		harness.assert (theMeasures.ctKnobs === 1, "there should be one block of controls.");
 		harness.assert ((await theApp.page.inputValue (".inputStyleKnobsWidth")) === "44", "the width slider should sit at the stylesheet's own 44.");
 		harness.assert ((await theApp.page.textContent (".spanStyleKnobsWidth")) === "44 rem", "and say 44 rem.");

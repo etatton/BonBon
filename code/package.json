@@ -6,7 +6,8 @@
 	"main": "main.js",
 	"scripts": {
 		"start": "electron .",
-		"test": "xvfb-run -a node test/all.js"
+		"test": "xvfb-run -a node test/all.js",
+		"pack": "electron-builder --dir"
 	},
 	"author": "Dave Winer <dave@scripting.com>",
 	"license": "MIT",
@@ -17,6 +18,43 @@
 		"opml": "0.5.8"
 	},
 	"devDependencies": {
-		"electron": "45.6.1"
+		"electron": "45.6.1",
+		"electron-builder": "26.18.0"
+	},
+	"build": {
+		"appId": "org.bonbonweb.bonbon",
+		"productName": "BonBon",
+		"asar": false,
+		"directories": {
+			"output": "dist"
+		},
+		"files": [
+			"**/*",
+			"!test{,/**}",
+			"!dist{,/**}",
+			"!source.opml"
+		],
+		"protocols": [
+			{
+				"name": "BonBon",
+				"schemes": ["bon"]
+			}
+		],
+		"mac": {
+			"icon": "bonbon.icns",
+			"category": "public.app-category.productivity",
+			"identity": null,
+			"target": "dir"
+		},
+		"win": {
+			"icon": "bonbon.ico",
+			"target": "dir"
+		},
+		"linux": {
+			"icon": "bonbon.png",
+			"executableName": "BonBon",
+			"category": "Network",
+			"target": "dir"
+		}
 	}
 }

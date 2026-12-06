@@ -259,10 +259,10 @@ harness.runTest ("zoom", async function () {
 			return ({right: document.querySelector (".divPageColumn > .page").getBoundingClientRect ().right, widthWindow: document.documentElement.clientWidth, widthScroll: document.documentElement.scrollWidth});
 			});
 		harness.assert ((atMax.right <= atMax.widthWindow + 1) && (atMax.widthScroll <= atMax.widthWindow + 1), "at 300% the text should wrap to the window, not run off its edge: " + JSON.stringify (atMax));
-		const theSheets = await harness.evaluate (theApp, function () { //each of the five stylesheets is sized the same way, and none runs off the edge
+		const theSheets = await harness.evaluate (theApp, function () { //each of the six stylesheets is sized the same way, and none runs off the edge
 			return (bonbon.getStylesheets ());
 			});
-		harness.assert (theSheets.length === 5, "there should be five stylesheets, not " + theSheets.length + ".");
+		harness.assert (theSheets.length === 6, "there should be six stylesheets, not " + theSheets.length + ".");
 		for (var i = 0; i < theSheets.length; i++) {
 			const theName = theSheets [(i + 1) % theSheets.length].name; //Basic, the one that's in, last
 			harness.assert (await harness.evaluate (theApp, function (theName) {
@@ -446,7 +446,7 @@ harness.runTest ("zoom", async function () {
 			});
 		harness.assert ((theControls.percent !== undefined) && (theControls.percent.type === "range") && (theControls.percent.min === "50") && (theControls.percent.max === "300") && (theControls.percent.value === "100"), "Preferences should have the size, a range from 50 to 300, at 100: " + JSON.stringify (theControls.percent));
 		harness.assert ((theControls.remember !== undefined) && (theControls.remember.type === "checkbox") && theControls.remember.checked && (theControls.remember.label === "Remember size and stylesheet for each site"), "Preferences should have the checkbox, on: " + JSON.stringify (theControls.remember));
-		harness.assert ((theControls.stylesheet !== undefined) && (theControls.stylesheet.value === "basic") && (theControls.stylesheet.ctOptions === 5), "Preferences should have the stylesheet for the other sites, Basic of five: " + JSON.stringify (theControls.stylesheet));
+		harness.assert ((theControls.stylesheet !== undefined) && (theControls.stylesheet.value === "basic") && (theControls.stylesheet.ctOptions === 6), "Preferences should have the stylesheet for the other sites, Basic of five: " + JSON.stringify (theControls.stylesheet));
 		await harness.evaluate (theApp, function () {
 			document.querySelector (".divPrefsBody").scrollTop = document.querySelector (".divPref[data-key='zoom.percent']").offsetTop - 60;
 			});

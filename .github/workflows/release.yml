@@ -1,0 +1,113 @@
+# Builds BonBon for each platform as a zip.
+#
+# On a pull request or a push to main: builds only, so a change that breaks
+# packaging shows up early. The zips are kept as workflow artifacts.
+#
+# Run by hand (Actions > Release > Run workflow), or on a tag like v0.6.59:
+# also publishes the zips as a GitHub release named for the version in
+# code/package.json, which is what download/readme.md links to.
+#
+# The builds are not signed with a developer certificate. The Mac app gets
+# an ad-hoc signature, which Apple silicon needs before it will run anything.
+
+name: Release
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: mac
+            os: macos-latest
+            flags: --mac --arm64
+            outdir: mac-arm64
+          - name: mac-intel
+            os: macos-latest
+            flags: --mac --x64
+            outdir: mac
+          - name: windows
+            os: windows-latest
+            flags: --win --x64
+            outdir: win-unpacked
+          - name: linux
+            os: ubuntu-latest
+            flags: --linux --x64
+            outdir: linux-unpacked
+          - name: raspberry
+            os: ubuntu-latest
+            flags: --linux --arm64
+            outdir: linux-arm64-unpacked
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: code
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: code/package-lock.json
+      - run: npm ci
+      - name: Build the app
+        run: npx electron-builder --dir ${{ matrix.flags }} --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+      - name: Zip (Mac)
+        if: runner.os == 'macOS'
+        run: |
+          codesign --force --deep --sign - "dist/${{ matrix.outdir }}/BonBon.app"
+          codesign --verify --deep --strict "dist/${{ matrix.outdir }}/BonBon.app"
+          ditto -c -k --keepParent "dist/${{ matrix.outdir }}/BonBon.app" "dist/${{ matrix.name }}.zip"
+      - name: Zip (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          mv "dist/${{ matrix.outdir }}" dist/BonBon
+          cd dist && zip -qry "${{ matrix.name }}.zip" BonBon
+      - name: Zip (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Rename-Item "dist/${{ matrix.outdir }}" BonBon
+          Compress-Archive -Path dist/BonBon -DestinationPath "dist/${{ matrix.name }}.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: code/dist/${{ matrix.name }}.zip
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: zips
+          merge-multiple: true
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          version="v$(node -p "require('./code/package.json').version")"
+          if gh release view "$version" >/dev/null 2>&1; then
+            gh release upload "$version" zips/*.zip --clobber
+          else
+            gh release create "$version" zips/*.zip --target "$GITHUB_SHA" --title "BonBon $version" --notes "Built from $GITHUB_SHA. The apps are not signed; see download/readme.md for how to open them."
+          fi

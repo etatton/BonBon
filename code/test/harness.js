@@ -201,6 +201,7 @@ async function launchApp (options) { //a promise for theApp: {electronApp, page,
 		}
 	theConfig.urlHomePage = urlHome;
 	theConfig.urlHitCounterServer = theServer.origin + "/hello";
+	theConfig.nameDefaultStylesheet = "basic"; //12/6/26 by CC -- the tests read the page as Basic draws it; the app's own default is Arcade now, which sets headings in capitals. A test that wants another names it in options.config
 	for (var x in options.config) {
 		theConfig [x] = options.config [x];
 		}

@@ -1,0 +1,267 @@
+/* Arcade — 1986, after dark. A neon console on a black sky: chrome headings, a striped sun going down over a grid, code as a green-phosphor terminal. Made for the Markdown edition of www.et3.media, whose colors and faces these are. */
+
+@import url("fonts/arcade.css"); /* 12/6/26 by CC -- the fonts ship with the app, in the fonts folder beside this file, so the page is the same offline */
+
+:root { /* 12/6/26 by CC -- one set of values: there's no daytime version of a neon sign, so light and dark are the same, and dark */
+	--void: #080d1a;
+	--cyan: #00f0ff;
+	--magenta: #ff2d9a;
+	--violet: #b14cff;
+	--yellow: #f5e642;
+	--sunset: #ff6b1a;
+	--green: #39ff14;
+	--bg: var(--void);
+	--fg: #f4ecd8;
+	--muted: #a79dc9;
+	--rule: rgba(0, 240, 255, 0.22);
+	--surface: #111a30;
+	--link: var(--magenta);
+	--link-visited: var(--violet);
+	--accent: var(--cyan);
+	--font-body: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+	--font-head: "Audiowide", "Space Grotesk", system-ui, sans-serif;
+	--font-code: "Space Mono", ui-monospace, Menlo, Consolas, monospace;
+	--tint-code: rgba(57, 255, 20, 0.08);
+	--tint-pre: rgba(0, 0, 0, 0.55);
+	color-scheme: dark;
+	}
+
+body {
+	margin: 0;
+	background-color: var(--bg);
+	background-image:
+		repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.028) 0 1px, transparent 1px 3px), /* scanlines */
+		radial-gradient(ellipse 90% 55% at 50% 0%, rgba(177, 76, 255, 0.20), transparent 70%),
+		linear-gradient(180deg, #0a0612 0%, #080d1a 45%, #150828 100%);
+	background-attachment: fixed;
+	color: var(--fg);
+	font-family: var(--font-body);
+	font-size: 17px;
+	line-height: 1.65;
+	-webkit-font-smoothing: antialiased;
+	}
+body::before { /* the sun, going down behind the page */
+	content: "";
+	position: fixed;
+	z-index: -1;
+	left: 50%;
+	bottom: 15vh;
+	width: min(420px, 60vw);
+	aspect-ratio: 1;
+	transform: translateX(-50%);
+	border-radius: 50%;
+	background: linear-gradient(180deg, var(--yellow) 0%, var(--sunset) 38%, var(--magenta) 78%, var(--violet) 100%);
+	-webkit-mask-image: repeating-linear-gradient(180deg, #000 0 16px, transparent 16px 22px), linear-gradient(180deg, #000 0 46%, transparent 46%);
+	-webkit-mask-composite: source-over;
+	mask-image: linear-gradient(180deg, #000 0 46%, transparent 46%), repeating-linear-gradient(180deg, #000 0 14px, transparent 14px 22px);
+	mask-composite: add;
+	opacity: 0.5;
+	filter: drop-shadow(0 0 40px rgba(255, 45, 154, 0.55));
+	pointer-events: none;
+	}
+body::after { /* the grid it sets over */
+	content: "";
+	position: fixed;
+	z-index: -1;
+	left: -50vw;
+	right: -50vw;
+	bottom: 0;
+	height: 30vh;
+	background-image:
+		repeating-linear-gradient(90deg, transparent 0 78px, rgba(0, 240, 255, 0.5) 78px 80px),
+		repeating-linear-gradient(0deg, transparent 0 58px, rgba(0, 240, 255, 0.5) 58px 60px),
+		linear-gradient(180deg, rgba(255, 45, 154, 0.28), rgba(8, 13, 26, 0.9) 70%);
+	transform: perspective(320px) rotateX(62deg);
+	transform-origin: 50% 100%;
+	border-top: 2px solid var(--magenta);
+	box-shadow: 0 -6px 30px rgba(255, 45, 154, 0.6);
+	opacity: 0.55;
+	pointer-events: none;
+	}
+
+.page { /* the console the text is on */
+	max-width: 44rem;
+	margin: 2rem auto 5rem;
+	padding-block: 2.25rem 3rem;
+	padding-left: max(28px, env(safe-area-inset-left, 0px));
+	padding-right: max(28px, env(safe-area-inset-right, 0px));
+	background: rgba(8, 13, 26, 0.88);
+	border: 1px solid var(--rule);
+	border-radius: 2px;
+	box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 0 34px rgba(0, 240, 255, 0.10), inset 0 0 60px rgba(0, 240, 255, 0.035);
+	background-image:
+		linear-gradient(var(--cyan), var(--cyan)), linear-gradient(var(--cyan), var(--cyan)),
+		linear-gradient(var(--cyan), var(--cyan)), linear-gradient(var(--cyan), var(--cyan)),
+		linear-gradient(var(--magenta), var(--magenta)), linear-gradient(var(--magenta), var(--magenta)),
+		linear-gradient(var(--magenta), var(--magenta)), linear-gradient(var(--magenta), var(--magenta));
+	background-repeat: no-repeat; /* corner brackets, cyan above and magenta below */
+	background-size: 18px 2px, 2px 18px, 18px 2px, 2px 18px, 18px 2px, 2px 18px, 18px 2px, 2px 18px;
+	background-position: 0 0, 0 0, 100% 0, 100% 0, 0 100%, 0 100%, 100% 100%, 100% 100%;
+	}
+
+h1 {
+	font-family: var(--font-head);
+	font-weight: 400;
+	font-size: 2.3rem;
+	letter-spacing: 0.02em;
+	line-height: 1.15;
+	text-transform: uppercase;
+	overflow-wrap: anywhere;
+	margin: 0 0 1.75rem;
+	text-wrap: balance;
+	background: linear-gradient(180deg, #ffffff 0%, var(--cyan) 46%, #0a3a66 52%, var(--magenta) 58%, #ffd1ec 100%); /* chrome: a sky, a horizon, a ground */
+	-webkit-background-clip: text;
+	background-clip: text;
+	color: transparent;
+	filter: drop-shadow(0 0 14px rgba(0, 240, 255, 0.45));
+	}
+h1::after {
+	content: "_";
+	-webkit-text-fill-color: var(--yellow);
+	margin-left: 0.08em;
+	animation: arcadeBlink 1.1s steps(1) infinite;
+	}
+@keyframes arcadeBlink { 50% { opacity: 0; } }
+
+h2 {
+	font-family: var(--font-head);
+	font-weight: 400;
+	font-size: 1.2rem;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: var(--cyan);
+	overflow-wrap: anywhere;
+	text-shadow: 0 0 12px rgba(0, 240, 255, 0.55);
+	margin: 3.25rem 0 1.1rem;
+	padding-top: 1.25rem;
+	background: linear-gradient(90deg, var(--magenta), var(--sunset) 30%, var(--yellow) 55%, transparent 85%) top left / 100% 2px no-repeat; /* the sunset line above each section */
+	clear: both;
+	}
+h2::before { content: "\25B8\00A0"; color: var(--magenta); text-shadow: 0 0 10px rgba(255, 45, 154, 0.8); }
+h3 {
+	font-family: var(--font-body);
+	font-weight: 700;
+	font-size: 1.3rem;
+	line-height: 1.3;
+	color: var(--yellow);
+	text-shadow: 0 0 14px rgba(245, 230, 66, 0.28);
+	margin: 2.25rem 0 0.6rem;
+	text-wrap: balance;
+	clear: both;
+	}
+h4, h5, h6 { font-family: var(--font-code); font-weight: 700; font-size: 0.85rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); margin: 1.75rem 0 0.5rem; }
+h2 a, h3 a { color: inherit; text-decoration: none; }
+h3 a { border-bottom: 1px dashed rgba(245, 230, 66, 0.5); }
+h2 a:hover, h3 a:hover { color: #ffffff; text-shadow: 0 0 16px var(--magenta); text-decoration: none; }
+
+p { margin: 0 0 1.1rem; }
+a { color: var(--link); text-decoration: none; border-bottom: 1px solid rgba(255, 45, 154, 0.35); transition: text-shadow 120ms, color 120ms; }
+a:visited { color: var(--link-visited); border-bottom-color: rgba(177, 76, 255, 0.35); }
+a:hover { color: #ffffff; text-shadow: 0 0 10px var(--magenta), 0 0 22px var(--magenta); text-decoration: none; border-bottom-color: var(--magenta); }
+strong { font-weight: 700; color: #ffffff; }
+em { color: #9fefff; }
+p > em:only-child > strong:only-child { /* a line in bold italics is a label on the console: SELECT SERVICE, NOW PLAYING */
+	display: inline-block;
+	font-family: var(--font-code);
+	font-style: normal;
+	font-weight: 400;
+	font-size: 0.74rem;
+	letter-spacing: 0.2em;
+	text-transform: uppercase;
+	color: var(--magenta);
+	text-shadow: 0 0 10px rgba(255, 45, 154, 0.6);
+	}
+p > em:only-child > strong:only-child::before { content: "// "; color: var(--muted); text-shadow: none; }
+p:has(> em:only-child > strong:only-child):has(+ h2) { /* a label over a section heading takes the sunset line, and the heading comes up under it */
+	margin: 3.25rem 0 0.2rem;
+	padding-top: 1.25rem;
+	background: linear-gradient(90deg, var(--magenta), var(--sunset) 30%, var(--yellow) 55%, transparent 85%) top left / 100% 2px no-repeat;
+	clear: both;
+	}
+p:has(> em:only-child > strong:only-child) + h2 { margin-top: 0; padding-top: 0; background: none; }
+p:has(> em:only-child > strong:only-child):has(+ h3) { margin: 2.25rem 0 0; }
+p:has(> em:only-child > strong:only-child) + h3 { margin-top: 0.1rem; }
+::selection { background: var(--magenta); color: #ffffff; }
+
+a[title="Direct link to this item."] { color: var(--muted); font-size: 0.8em; padding-left: 0.3em; opacity: 0.7; border: 0; }
+a[title="Direct link to this item."]:hover { opacity: 1; }
+
+img { max-width: 100%; height: auto; }
+.page img { /* only the page's pictures get the frame: the shell's own icons are imgs too */
+	border-radius: 2px;
+	border: 1px solid rgba(0, 240, 255, 0.4);
+	box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.45), 0 0 26px rgba(0, 240, 255, 0.16);
+	}
+p > img:first-child { float: right; max-width: 38%; margin: 0.2rem 0 0.75rem 1.25rem; }
+p > img:only-child { float: none; display: block; max-width: 100%; margin: 1.6rem auto; }
+
+ul, ol { padding-left: 1.5rem; margin: 0 0 1.1rem; }
+li { margin-bottom: 0.4rem; }
+li > p { margin-bottom: 0.5rem; }
+ul > li::marker { content: "\25B8\00A0\00A0"; color: var(--cyan); }
+ol > li::marker { font-family: var(--font-code); font-weight: 700; color: var(--cyan); }
+
+blockquote { /* a transmission coming in */
+	position: relative;
+	margin: 1.75rem 0;
+	padding: 0.7rem 1.2rem 0.9rem;
+	border: 1px solid rgba(255, 45, 154, 0.4);
+	border-left: 3px solid var(--magenta);
+	background: linear-gradient(90deg, rgba(255, 45, 154, 0.10), rgba(177, 76, 255, 0.04));
+	box-shadow: -8px 0 24px -12px var(--magenta);
+	color: #ffffff;
+	font-size: 1.08em;
+	}
+blockquote::before {
+	content: "\25CF  incoming transmission";
+	display: block; /* in the flow, so at a big text size it wraps with the column and never pushes the window wide */
+	margin-bottom: 0.45rem;
+	font-family: var(--font-code);
+	font-size: 0.66rem;
+	letter-spacing: 0.22em;
+	text-transform: uppercase;
+	color: var(--magenta);
+	}
+blockquote p:last-child { margin-bottom: 0; }
+
+hr {
+	border: 0;
+	height: 2px;
+	margin: 2.75rem 0;
+	background: linear-gradient(90deg, transparent, var(--violet) 12%, var(--magenta) 35%, var(--sunset) 60%, var(--yellow) 82%, transparent);
+	box-shadow: 0 0 14px rgba(255, 45, 154, 0.7);
+	}
+
+code { font-family: var(--font-code); font-size: 0.84em; color: var(--green); background: var(--tint-code); border: 1px solid rgba(57, 255, 20, 0.22); padding: 0.08em 0.4em; border-radius: 2px; }
+pre { /* the terminal */
+	font-family: var(--font-code);
+	font-size: 0.82rem;
+	line-height: 1.2;
+	overflow-x: auto;
+	margin: 1.6rem 0;
+	padding: 1.1rem 1.2rem;
+	color: var(--green);
+	text-shadow: 0 0 6px rgba(57, 255, 20, 0.55);
+	background-color: #020403;
+	background-image: repeating-linear-gradient(0deg, rgba(57, 255, 20, 0.05) 0 1px, transparent 1px 3px);
+	border: 1px solid rgba(57, 255, 20, 0.35);
+	border-radius: 6px;
+	box-shadow: inset 0 0 40px rgba(57, 255, 20, 0.10), 0 0 22px rgba(57, 255, 20, 0.10);
+	}
+pre code { background: none; border: 0; padding: 0; color: inherit; font-size: inherit; }
+
+table { border-collapse: collapse; width: 100%; margin: 1.6rem 0; font-size: 0.95em; border: 1px solid var(--rule); background: rgba(17, 26, 48, 0.6); }
+th, td { text-align: left; padding: 0.6rem 0.8rem; border-bottom: 1px solid rgba(0, 240, 255, 0.14); vertical-align: top; }
+th { font-family: var(--font-code); font-weight: 700; font-size: 0.72rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--cyan); background: rgba(0, 240, 255, 0.07); border-bottom: 1px solid var(--cyan); }
+tr:hover td { background: rgba(255, 45, 154, 0.07); }
+td:last-child { font-family: var(--font-code); color: var(--yellow); }
+
+@media (prefers-reduced-motion: reduce) {
+	h1::after { animation: none; }
+	a { transition: none; }
+	}
+@media print { /* on paper it's ink: no sky, no glow */
+	body, .page { background: #ffffff !important; color: #000000; box-shadow: none; border: 0; }
+	body::before, body::after { display: none; }
+	h1, h2, h3, a, strong, em, code, pre, th, td:last-child, blockquote { color: #000000 !important; -webkit-text-fill-color: #000000; text-shadow: none; filter: none; background: none; }
+	}
