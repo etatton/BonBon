@@ -371,7 +371,7 @@ function getHistoryMenuItems () {
 	const theItems = [];
 	recentPages.forEach (function (thePage, ix) {
 		if (ix < config.maxHistoryMenuItems) {
-			const theText = ((thePage.title === undefined) || (thePage.title.length === 0)) ? thePage.url : thePage.title;
+			const theText = ((thePage.title === undefined) || (thePage.title === null) || (thePage.title.length === 0)) ? thePage.url : String (thePage.title); //12/30/26 by CC -- null and String: a history saved before the shell made every title text
 			theItems.push ({label: getMenuItemLabel (theText), click: function () {sendCommand ("openUrl", thePage.url);}});
 			}
 		});
