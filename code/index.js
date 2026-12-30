@@ -1505,6 +1505,17 @@ function closeTab (ix) {
 	saveTabs ();
 	}
 
+function getFrontMatterTitle (theFrontMatter, theUrl) { //12/30/26 by CC -- the title as text, always: YAML reads "title: 1984" as a number, "title: 2026-10-13" as a date and "title:" as null, and the menus, the typeahead and the features expect a string
+	const theTitle = theFrontMatter.title;
+	if ((theTitle === undefined) || (theTitle === null)) {
+		return (theUrl);
+		}
+	if ((theTitle instanceof Date) && !isNaN (theTitle)) {
+		return (theTitle.toISOString ().replace ("T00:00:00.000Z", "")); //a day, as it was written
+		}
+	const theText = String (theTitle);
+	return ((theText.trim ().length === 0) ? theUrl : theText);
+	}
 function addToUrlHistory (theTab) { //10/18/26 by CC -- the page goes to the top of the typeahead's list; one entry per address, the newest title wins
 	var theList = [];
 	urlHistory.forEach (function (item) {
@@ -1536,7 +1547,7 @@ function showTypeahead () { //10/18/26 by CC -- TYPEAHEAD, Chrome's way: as you 
 	var theMatches = [];
 	urlHistory.forEach (function (item) {
 		if (theMatches.length < maxTypeaheadRows) {
-			const flMatch = (item.url.toLowerCase ().indexOf (theText) !== -1) || ((item.title !== undefined) && (item.title.toLowerCase ().indexOf (theText) !== -1));
+			const flMatch = (item.url.toLowerCase ().indexOf (theText) !== -1) || ((item.title !== undefined) && (String (item.title).toLowerCase ().indexOf (theText) !== -1));
 			if (flMatch) {
 				theMatches.push (item);
 				}
@@ -1794,12 +1805,7 @@ function loadUrl (theTab, theUrl, flFromHistory, flKeepPlace, flFromLink) { //11
 			theTab.source = theResult.source;
 			theTab.frontMatter = theResult.frontMatter;
 			//11/30/26 by CC -- the front matter's rightMarginImage was read here and its picture put at the top right of the page; taken out (Dave: "should we take it out?", "that's okay"). A picture at the head of a paragraph does the same job, and no page of ours used it
-			if (theResult.frontMatter.title !== undefined) { //10/12/26 by CC -- the YAML front matter's title names the tab; without one, the address does
-				theTab.title = theResult.frontMatter.title;
-				}
-			else {
-				theTab.title = theResult.url;
-				}
+			theTab.title = getFrontMatterTitle (theResult.frontMatter, theResult.url); //10/12/26 by CC -- the YAML front matter's title names the tab; without one, the address does
 			if (!flFromHistory) { //10/12/26 by CC -- back, forward and reload revisit; only a new load goes in the History menu
 				addToHistory (theTab);
 				}

@@ -1,0 +1,5 @@
+---
+title:
+---
+
+blank-title-marker
