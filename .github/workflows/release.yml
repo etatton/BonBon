@@ -29,11 +29,11 @@ jobs:
       matrix:
         include:
           - name: mac
-            os: macos-latest
+            os: macos-26-intel
             flags: --mac --arm64
             outdir: mac-arm64
           - name: mac-intel
-            os: macos-latest
+            os: macos-26-intel
             flags: --mac --x64
             outdir: mac
           - name: windows
